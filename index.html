@@ -12,8 +12,8 @@
     <section class="summary-grid" id="summary"></section>
     <nav class="tabs" aria-label="Navigation">
       <button class="tab active" data-tab="inventory">Inventaire</button>
+      <button class="tab" data-tab="magasin">Magasin</button>
       <button class="tab" data-tab="alerts">Alertes</button>
-      <button class="tab" data-tab="transfer">Transfert</button>
       <button class="tab" data-tab="history">Historique</button>
       <button class="tab" data-tab="backup">Sauvegarde</button>
     </nav>
@@ -24,29 +24,23 @@
         <label>Zone<select id="zoneFilter"></select></label>
         <label class="search-label">Recherche<input id="searchInput" type="search" placeholder="Nom du matériel…"></label>
       </div>
-      <div class="hint">Le matériel non opérationnel reste comptabilisé dans la quantité présente.</div>
+      <div class="hint">Le matériel non opérationnel reste comptabilisé dans la quantité présente. Les variantes sont regroupées sous leur matériel principal.</div>
       <div id="inventoryList"></div>
+    </section>
+    <section id="magasin" class="panel">
+      <div class="section-head"><div><div class="eyebrow">VUE GLOBALE DU PARC</div><h2>Magasin</h2></div></div>
+      <label class="magasin-search">Rechercher un matériel<input id="magasinSearch" type="search" placeholder="Nom du matériel…"></label>
+      <div class="hint">Liste unique de tous les matériels présents dans les ambulances. Les quantités sont calculées depuis l’inventaire : le Magasin ne crée aucun stock supplémentaire.</div>
+      <div id="magasinList"></div>
     </section>
     <section id="alerts" class="panel">
       <div class="section-head"><div><div class="eyebrow">ÉTAT DU PARC</div><h2>Alertes</h2></div></div>
       <div id="alertGroups"></div>
     </section>
-    <section id="transfer" class="panel">
-      <div class="section-head"><div><div class="eyebrow">MOUVEMENT DE STOCK</div><h2>Transférer du matériel</h2></div></div>
-      <form id="transferForm" class="form-card">
-        <label>Matériel à transférer<select id="transferItem" required></select></label>
-        <div class="form-row"><label>Quantité<input id="transferQty" type="number" min="1" step="1" value="1" required></label><label>Ambulance d'arrivée<select id="destVehicle" required></select></label></div>
-        <label>Zone d'arrivée<select id="destZone" required></select></label>
-        <label>Emplacement d'arrivée<input id="destLocation" placeholder="Ex. : Tiroir haut côté brancard"></label>
-        <div id="transferPreview" class="hint"></div>
-        <button class="primary wide" type="submit">Confirmer le transfert</button>
-      </form>
-      <p class="muted small">Un transfert entre deux ambulances met à jour les quantités et crée automatiquement une entrée dans l'historique. Le lot transféré conserve sa date de péremption et ses informations de fonctionnement.</p>
-    </section>
     <section id="history" class="panel">
       <div class="section-head"><div><div class="eyebrow">TRAÇABILITÉ DES MOUVEMENTS</div><h2>Historique des transferts</h2></div><button class="secondary" id="clearHistoryBtn">Effacer</button></div>
       <div id="historyList"></div>
-      <p class="muted small">Seuls les transferts entre ambulances sont historisés. Les modifications ordinaires de stock et d'emplacement ne le sont pas.</p>
+      <p class="muted small">Seuls les transferts entre ambulances sont historisés. Supprimer une entrée ne modifie pas les stocks déjà transférés.</p>
     </section>
     <section id="backup" class="panel">
       <div class="section-head"><div><div class="eyebrow">DONNÉES LOCALES</div><h2>Sauvegarde</h2></div></div>
@@ -75,6 +69,17 @@
       <label>Description du défaut<textarea id="itemDefect" rows="2" placeholder="Décrire le problème constaté"></textarea></label>
       <label>Date du signalement<input id="itemReported" type="date"></label>
       <div class="dialog-actions"><button type="button" class="danger-outline" id="deleteItemBtn">Supprimer</button><span></span><button class="secondary" value="cancel">Annuler</button><button class="primary" id="saveItemBtn" value="save">Enregistrer</button></div>
+    </form>
+  </dialog>
+  <dialog id="transferDialog">
+    <form id="transferFormModal" class="dialog-form">
+      <div class="dialog-head"><div><div class="eyebrow">MOUVEMENT DE STOCK</div><h2>Transférer le matériel</h2></div><button type="button" class="icon-btn" id="closeTransferBtn" aria-label="Fermer">×</button></div>
+      <input type="hidden" id="transferSourceId">
+      <div id="transferMaterialLabel" class="hint"></div>
+      <div class="form-row"><label>Quantité<input id="transferQtyModal" type="number" min="1" step="1" value="1" required></label><label>Ambulance d’arrivée<select id="transferDestVehicle" required></select></label></div>
+      <label>Zone d’arrivée<select id="transferDestZone" required></select></label>
+      <label>Emplacement d’arrivée<input id="transferDestLocation" placeholder="Ex. : Tiroir haut côté brancard"></label>
+      <div class="dialog-actions"><span></span><button type="button" class="secondary" id="cancelTransferBtn">Annuler</button><button class="primary" type="submit">Confirmer le transfert</button></div>
     </form>
   </dialog>
   <div id="toast" role="status" aria-live="polite"></div>

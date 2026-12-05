@@ -1,9 +1,11 @@
 INSTALLATION RAPIDE
 
 1. Décompresser l’archive.
-2. Pour un vrai mode PWA installable, déposer le contenu du dossier sur un hébergement HTTPS (à la racine d’un site ou d’un sous-chemin).
+2. Déposer le contenu du dossier sur GitHub Pages ou un autre hébergement HTTPS.
 3. Sur Android, ouvrir l’adresse HTTPS dans Chrome.
 4. Menu ⋮ > Installer l’application (ou Ajouter à l’écran d’accueil).
 5. Ouvrir une première fois l’application avec une connexion pour que les fichiers soient mis en cache. Elle pourra ensuite fonctionner hors connexion.
+
+Pour GitHub Pages : envoyer les fichiers du dossier directement à la racine du dépôt, puis dans Settings > Pages choisir « Deploy from a branch », sélectionner la branche utilisée par le dépôt et le dossier « /(root) ».
 
 Pour tester rapidement sur ordinateur, ouvrir le dossier avec un petit serveur web local. Ne pas utiliser seulement file:// si tu veux tester le service worker.

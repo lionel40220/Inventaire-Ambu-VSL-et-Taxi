@@ -1,18 +1,23 @@
-INVENTAIRE AMBULANCE — VERSION PWA
+INVENTAIRE AMBULANCE — VERSION PWA MODIFIÉE
 
-Contenu
+Fonctionnalités
 - Inventaire prérempli depuis la feuille « Ambulance » du classeur Inventaire_Ambulance_3.1.44 Appli.xlsx.
 - 1 178 lignes de matériel importées, avec les quantités requises, quantités présentes, dates et emplacements disponibles dans le classeur.
 - 9 ambulances : A2, A3, A4, A5, A8, A9, AG1, AG6 et AG7.
 - 21 zones/compartiments d'origine.
-- Rubriques Alertes : matériel non opérationnel, périmés, dates courtes (6 mois), manquants/quantités insuffisantes et dates absentes/à contrôler.
-- Transfert entre ambulances avec mise à jour des quantités et historique daté.
+- Navigation : Inventaire, Magasin, Alertes, Historique et Sauvegarde.
+- Magasin : liste globale dédoublonnée, recherche par désignation, quantité totale et détail des véhicules/emplacements. Cette vue réutilise le stock de l'inventaire et ne crée aucun stock parallèle.
+- Regroupement des variantes : gants S/M/L/XL, sondes d'aspiration L50 par couleur, canules de Guedel Size 1 à 5. Chaque variante conserve sa quantité et sa date de péremption.
+- Transfert déclenché depuis la fiche du matériel dans l'inventaire. La quantité est retirée de l'origine et ajoutée à la destination.
+- Historique daté des transferts, avec suppression individuelle d'une entrée sans annuler le transfert déjà effectué.
+- Alertes : matériel non opérationnel, périmés, dates courtes (6 mois), manquants/quantités insuffisantes et dates absentes/à contrôler.
+- Annuler l'ajout ferme la fiche sans enregistrer de nouveau matériel.
 - Sauvegarde/restauration manuelle JSON.
 - Fonctionnement local et hors connexion après mise en cache initiale.
 
 Installation Android
 Cette archive est une application web progressive (PWA), pas un APK Android natif.
-Pour l’installer comme application sur Android, il faut publier le dossier sur un hébergement HTTPS, ouvrir son adresse dans Chrome puis utiliser le menu ⋮ > Installer l’application / Ajouter à l’écran d’accueil.
+Pour l’installer comme application sur Android, il faut publier le contenu du dossier sur un hébergement HTTPS, ouvrir son adresse dans Chrome puis utiliser le menu ⋮ > Installer l’application / Ajouter à l’écran d’accueil.
 Une ouverture directe du fichier index.html depuis un gestionnaire de fichiers permet de tester l’interface mais ne garantit pas l’installation PWA ni le service hors ligne.
 
 Données et confidentialité
