@@ -82,6 +82,23 @@ function makeEntities(items){
  }
  return entities;
 }
+function entitySummary(items,family=null,controlItems=[]){
+ const rows=Array.isArray(items)?items:[];
+ const controls=Array.isArray(controlItems)?controlItems:[];
+ const qty=rows.reduce((n,i)=>n+Number(i.actual||0),0);
+ const required=family?Number(family.required||0):rows.reduce((n,i)=>n+Number(i.required||0),0);
+ // Les lignes globales du classeur servent uniquement au contrôle de péremption :
+ // elles ne sont jamais ajoutées au stock physique des variantes.
+ const dateRows=[...rows,...controls];
+ const dates=dateRows.map(i=>i.expiry).filter(Boolean).sort();
+ const expiry=dates[0]||null;
+ const nonop=rows.some(i=>i.nonOperational);
+ const statuses=dateRows.map(dateStatus);
+ const expired=statuses.includes('Périmé');
+ const short=statuses.includes('Date courte');
+ let status=nonop?'Non opérationnel':expired?'Périmé':short?'Date courte':qty<required?'Manquant / quantité insuffisante':statuses.includes('À remplacer (sans péremption)')?'À remplacer (sans péremption)':statuses.includes('À contrôler (sans péremption)')?'À contrôler (sans péremption)':expiry?'Conforme':'Date absente';
+ return {qty,required,expiry,status};
+}
 function itemLine(i,label){
  const s=itemStatus(i);
  return `<div class="variant-row"><div class="variant-info"><strong>${esc(label||i.name)}</strong><span>Qté : <b>${Number(i.actual)||0}</b>${i.expiry?' · Péremption : '+dateFR(i.expiry):' · Sans date' }${i.nonOperational?' · Non opérationnel':''}${i.vehicle.includes(' - ')?' · '+esc(i.vehicle.split(' - ').slice(1).join(' - ')):''}${i.location?' · '+esc(i.location):''}</span>${i.defect?`<span class="defect-text">Défaut : ${esc(i.defect)}</span>`:''}</div><div class="item-actions"><button class="small-btn" data-edit="${esc(i.id)}">Modifier</button><button class="small-btn" data-transfer="${esc(i.id)}">Transférer</button></div></div>`;
