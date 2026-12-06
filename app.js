@@ -33,7 +33,7 @@ function activeFamilyRows(items){
 }
 function effectiveInventoryItems(items=state.items){const familyRows=activeFamilyRows(items);const familyIds=new Set(items.filter(i=>familyInfo(i)).map(i=>i.id));return [...items.filter(i=>!familyIds.has(i.id)),...familyRows]}
 function displayItemName(i){const x=familyInfo(i);return x?`${x.family.name}${x.variant?' · '+x.variant:' · Variante non renseignée'}`:i.name}
-function loadSeed(){return fetch('./inventory-seed.json').then(r=>r.json())}
+function loadSeed(){return fetch('./inventory-seed.json?ver=5',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status+' sur ./inventory-seed.json');return r.json()})}
 function save(){localStorage.setItem(STORE,JSON.stringify(state));render()}
 function dateStatus(item){
  if(item.expiry){const d=new Date(item.expiry+'T23:59:59'),now=new Date(),limit=new Date();limit.setMonth(limit.getMonth()+6);if(d<new Date(new Date().toDateString()))return 'Périmé';if(d<=limit)return 'Date courte'}
