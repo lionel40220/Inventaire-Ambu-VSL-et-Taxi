@@ -1,13 +1,13 @@
 INVENTAIRE AMBULANCE — VERSION PWA MODIFIÉE
 
 Fonctionnalités
-- Inventaire prérempli depuis la feuille « Ambulance » du classeur Inventaire_Ambulance_3.1.44 Appli.xlsx.
-- 1 178 lignes de matériel importées, avec les quantités requises, quantités présentes, dates et emplacements disponibles dans le classeur.
-- 9 ambulances : A2, A3, A4, A5, A8, A9, AG1, AG6 et AG7.
+- Inventaire prérempli depuis la feuille « Ambulance » du classeur Inventaire_Ambulance_3.1.50_classement_cellule_sac.xlsx.
+- 898 lignes de matériel importées, avec les quantités requises, quantités présentes, dates et emplacements disponibles dans le classeur.
+- 10 véhicules : A2, A3, A4, A4 New, A5, A8, A9, AG 1, AG6 et AG7.
 - 21 zones/compartiments d'origine.
 - Navigation : Inventaire, Magasin, Alertes, Historique et Sauvegarde.
 - Magasin : liste globale dédoublonnée, recherche par désignation, quantité totale et détail des véhicules/emplacements. Cette vue réutilise le stock de l'inventaire et ne crée aucun stock parallèle.
-- Regroupement des variantes : gants S/M/L/XL, sondes d'aspiration L50 par couleur, canules de Guedel Size 1 à 5. Chaque variante conserve sa quantité et sa date de péremption.
+- Regroupement des variantes : gants S/M/L/XL, sondes d'aspiration L50 par couleur, canules de Guedel Size 1 à 5. Chaque variante conserve sa quantité et sa date de péremption. Les contrôles ARS sont calculés sur un total de 3 : 3 boîtes de gants toutes tailles confondues, 3 sondes L50 toutes couleurs confondues et 3 canules de Guedel toutes tailles confondues. Les lignes globales du classeur servent de référence de contrôle et de date la plus courte ; elles ne sont pas ajoutées une seconde fois au stock.
 - Transfert déclenché depuis la fiche du matériel dans l'inventaire. La quantité est retirée de l'origine et ajoutée à la destination.
 - Historique daté des transferts, avec suppression individuelle d'une entrée sans annuler le transfert déjà effectué.
 - Alertes : matériel non opérationnel, périmés, dates courtes (6 mois), manquants/quantités insuffisantes et dates absentes/à contrôler.
