@@ -113,7 +113,7 @@ function makeEntities(items){
    if(stockRows.length)entities.push({family:info.family,items:stockRows,controlItems:controls,vehicle:baseVehicle,category:item.category});
    continue;
   }
-  const group=items.filter(x=>x.vehicle===item.vehicle&&x.category===item.category&&norm(x.name)===norm(item.name));
+  const group=items.filter(x=>x.vehicle===item.vehicle&&norm(x.name)===norm(item.name));
   group.forEach(x=>used.add(x.id));entities.push({items:group,vehicle:item.vehicle,category:item.category});
  }
  return entities;
@@ -142,15 +142,16 @@ function itemLine(i,label){
 function entityCard(e){
  const s=entitySummary(e.items,e.family,e.controlItems||[]),title=e.family?.name||e.items[0].name;
  const details=e.family?e.family.variants.map(v=>{const rows=e.items.filter(i=>variantName(i,e.family)===v);return rows.length?rows.map(i=>itemLine(i,v)).join(''):`<div class="variant-row"><div class="variant-info"><strong>${esc(v)}</strong><span>Qté : <b>0</b> · Aucun stock enregistré</span></div></div>`}).join('')+(e.items.some(i=>!variantName(i,e.family))?e.items.filter(i=>!variantName(i,e.family)).map(i=>itemLine(i,'Variante non renseignée')).join(''):''):e.items.map(i=>itemLine(i,i.name)).join('');
- const extra=e.family?`<details class="variant-details"><summary>Voir les variantes (${e.items.length})</summary>${details}</details>`:e.items.length>1?`<details class="variant-details"><summary>Voir les emplacements et lignes (${e.items.length})</summary>${details}</details>`:'';
- return `<article class="item-card"><div class="item-top"><div class="entity-main"><div class="item-name">${esc(title)}</div><div class="item-meta">Présent : <span class="qty">${s.qty}</span>${e.family?` / ${s.required} ${esc(e.family.unit)} requis pour le contrôle ARS`:s.required?` / ${s.required} requis`:''} · ${esc(e.vehicle)}<br>${s.expiry?'Prochaine péremption : '+dateFR(s.expiry):'Sans date de péremption renseignée'}</div><span class="pill ${badgeClass(s.status)}">${esc(s.status)}</span></div></div>${extra||details}</article>`;
+ const extra=e.family?`<details class="variant-details"><summary>Afficher les variantes (${e.items.length})</summary>${details}</details>`:e.items.length>1?`<details class="variant-details"><summary>Afficher les lignes et emplacements (${e.items.length})</summary>${details}</details>`:'';
+ const nearest=e.items.map(i=>i.expiry).filter(Boolean).sort()[0]||null;
+ return `<article class="item-card"><div class="item-top"><div class="entity-main"><div class="item-name">${esc(title)}</div><div class="item-meta">Présent : <span class="qty">${s.qty}</span>${e.family?` / ${s.required} ${esc(e.family.unit)} requis pour le contrôle ARS`:s.required?` / ${s.required} requis`:''} · ${esc(e.vehicle)}<br>${nearest?'Prochaine péremption : '+dateFR(nearest):'Sans date de péremption renseignée'}</div><span class="pill ${badgeClass(s.status)}">${esc(s.status)}</span></div></div>${extra}</article>`;
 }
 function renderInventory(){
  const veh=$('#vehicleFilter').value||'Tous',zone=$('#zoneFilter').value||'Toutes',q=$('#searchInput').value.trim().toLocaleLowerCase('fr');
  const filtered=state.items.filter(i=>(veh==='Tous'||i.vehicle.startsWith(veh+' - '))&&(zone==='Toutes'||i.vehicle===zone)&&(!q||(i.name+' '+i.category+' '+i.location+' '+i.vehicle).toLocaleLowerCase('fr').includes(q)));
  const entities=makeEntities(filtered),groups=new Map();
  for(const e of entities){const family=inventoryFamily(e.items[0]);const k=e.vehicle+'||'+family;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(e)}
- let html='';for(const [k,items] of [...groups].sort((a,b)=>{const [av,ac]=a[0].split('||'),[bv,bc]=b[0].split('||');const order=norm(av).includes('sac de secours')?INVENTORY_FAMILIES.bag:INVENTORY_FAMILIES.cell;return av.localeCompare(bv,'fr',{numeric:true})||order.indexOf(ac)-order.indexOf(bc)})){const [v,c]=k.split('||');html+=`<div class="group-title"><span>${esc(v)} · ${esc(c)}</span><span>${items.length} matériel(s)</span></div>${items.map(entityCard).join('')}`}
+ let html='';for(const [k,items] of [...groups].sort((a,b)=>{const [av,ac]=a[0].split('||'),[bv,bc]=b[0].split('||');const order=norm(av).includes('sac de secours')?INVENTORY_FAMILIES.bag:INVENTORY_FAMILIES.cell;return av.localeCompare(bv,'fr',{numeric:true})||order.indexOf(ac)-order.indexOf(bc)})){const [v,c]=k.split('||');html+=`<details class="family-section" open><summary class="group-title"><span>${esc(v)} · ${esc(c)}</span><span>${items.length} matériel(s)　⌄</span></summary>${items.map(entityCard).join('')}</details>`}
  $('#inventoryList').innerHTML=html||'<div class="empty">Aucun matériel ne correspond à ces filtres.</div>';bindItemActions($('#inventoryList'));
 }
 function alertCard(i,tag){return `<article class="alert-card"><div class="item-top"><div><div class="item-name">${esc(displayItemName(i))}</div><div class="item-meta">${esc(i.vehicle)} · ${esc(i.location||'Emplacement non renseigné')}<br>Présent : ${i.actual} / ${i.required} requis ${i.expiry?'· Péremption : '+dateFR(i.expiry):''}</div>${i.defect?`<div class="item-meta">Défaut : ${esc(i.defect)}</div>`:''}</div><button class="small-btn" data-edit="${esc(i.id)}">Ouvrir</button></div><span class="pill ${badgeClass(tag)}">${esc(tag)}</span></article>`}
