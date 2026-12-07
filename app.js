@@ -85,7 +85,9 @@ function dateStatus(item){
 }
 function itemStatus(i){if(i.nonOperational)return 'Non opérationnel';const ds=dateStatus(i);if(ds==='Périmé')return ds;if(i.actual<i.required)return 'Manquant / quantité insuffisante';return ds}
 function badgeClass(s){if(s==='Conforme'||s==='Conforme (sans péremption)')return 'good';if(s==='Date courte'||s==='À contrôler (sans péremption)')return 'warn';if(s==='Non opérationnel'||s==='Périmé'||s==='Manquant / quantité insuffisante'||s==='À remplacer (sans péremption)'||s==='Date absente')return 'bad';return 'info'}
-function ambulanceNames(){return [...new Set(state.items.map(i=>i.vehicle.split(' - ')[0]))].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true}))}
+function vehicleKey(value){const raw=String(value||'').split(' - ')[0].trim();const key=raw.toLocaleUpperCase('fr').replace(/\s+/g,' ');if(key==='AG 1'||key==='AG1')return 'AG1';if(key==='A4 NEW'||key==='A4')return 'A4';return key;}
+function compartmentKey(value){const raw=String(value||'');const n=norm(raw);const parts=raw.split(/\s+[—–-]\s+/).map(x=>norm(x));if(n.includes('sac de secours')||parts.includes('ss')||/(^|\s)ss($|\s)/.test(n))return 'Sac de secours';if(n.includes('cellule')||parts.includes('c')||/(^|\s)c($|\s)/.test(n))return 'Cellule';return '';}
+function ambulanceNames(){return [...new Set(state.items.map(i=>vehicleKey(i.vehicle)))].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true}))}
 function zonesFor(vehicle){return [...new Set(state.items.filter(i=>i.vehicle.split(' - ')[0]===vehicle).map(i=>i.vehicle))].sort()}
 function fillSelect(sel,values,first){sel.innerHTML=(first?`<option value="">${esc(first)}</option>`:'')+values.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('')}
 function initFilters(){
@@ -116,7 +118,7 @@ function makeEntities(items){
   if(used.has(item.id))continue;
   const info=familyInfo(item);
   if(info){
-   const baseVehicle=item.vehicle.split(' - ')[0];const group=items.filter(x=>x.vehicle.split(' - ')[0]===baseVehicle&&familyInfo(x)?.family.kind===info.family.kind);
+   const baseVehicle=vehicleKey(item.vehicle),baseCompartment=compartmentKey(item.vehicle);const group=items.filter(x=>vehicleKey(x.vehicle)===baseVehicle&&compartmentKey(x.vehicle)===baseCompartment&&familyInfo(x)?.family.kind===info.family.kind);
    const variants=group.filter(x=>!familyInfo(x).control),controls=group.filter(x=>familyInfo(x).control);
    const stockRows=variants.length?variants:controls;
    group.forEach(x=>used.add(x.id));
@@ -157,38 +159,42 @@ function entityCard(e){
  return `<article class="item-card"><div class="item-top"><div class="entity-main"><div class="item-name">${esc(title)}</div><div class="item-meta">Présent : <span class="qty">${s.qty}</span>${e.family?` / ${s.required} ${esc(e.family.unit)} requis pour le contrôle ARS`:s.required?` / ${s.required} requis`:''} · ${esc(e.vehicle)}<br>${nearest?'Prochaine péremption : '+dateFR(nearest):'Sans date de péremption renseignée'}</div><span class="pill ${badgeClass(s.status)}">${esc(s.status)}</span></div></div>${extra}</article>`;
 }
 function renderInventory(){
- const veh=$('#vehicleFilter').value,zone=$('#zoneFilter').value,q=$('#searchInput').value.trim().toLocaleLowerCase('fr');
+ const veh=$('#vehicleFilter').value||'',zone=$('#zoneFilter').value||'',q=$('#searchInput').value.trim().toLocaleLowerCase('fr');
  const filtered=state.items.filter(i=>{
-  const base=i.vehicle.split(' - ')[0];
-  const compartment=i.vehicle.includes(' - Sac de secours')?'Sac de secours':i.vehicle.includes(' - Cellule')?'Cellule':'';
-  return (!veh||base===veh)&&(!zone||compartment===zone)&&(!q||(i.name+' '+i.category+' '+i.location+' '+i.vehicle).toLocaleLowerCase('fr').includes(q));
+  const base=vehicleKey(i.vehicle),compartment=compartmentKey(i.vehicle);
+  return (!veh||base===veh)&&(!zone||compartment===zone)&&(!q||(String(i.name||'')+' '+String(i.category||'')+' '+String(i.location||'')+' '+String(i.vehicle||'')).toLocaleLowerCase('fr').includes(q));
  });
  let entities=makeEntities(filtered);
- // En vue globale, réunir les matériels ordinaires identiques et conserver la liste de leurs ambulances.
+ // Sans ambulance sélectionnée, regrouper les matériels identiques et afficher toutes les ambulances concernées.
  if(!veh){
   const merged=new Map(),families=[];
   for(const e of entities){
    if(e.family){families.push(e);continue;}
-   const key=norm(e.items[0].name);
+   const key=norm(e.items[0].name)+'||'+compartmentKey(e.items[0].vehicle);
    if(!merged.has(key))merged.set(key,{...e,items:[...e.items],vehicle:''});
    else merged.get(key).items.push(...e.items);
   }
   entities=[...merged.values(),...families];
-  for(const e of entities){e.vehicle=[...new Set(e.items.map(i=>i.vehicle.split(' - ')[0]))].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true})).join(', ');}
+ }
+ for(const e of entities){
+  e.vehicle=[...new Set(e.items.map(i=>vehicleKey(i.vehicle)))].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true})).join(', ');
  }
  const groups=new Map();
  for(const e of entities){
-  const first=e.items[0],compartment=first.vehicle.includes(' - Sac de secours')?'Sac de secours':'Cellule';
-  const family=inventoryFamily(first),k=compartment+'||'+family;
-  if(!groups.has(k))groups.set(k,[]);groups.get(k).push(e);
+  const compartment=compartmentKey(e.items[0].vehicle)||'Emplacement non renseigné';
+  const family=inventoryFamily(e.items[0])||'Autres matériels';
+  const k=compartment+'||'+family;
+  if(!groups.has(k))groups.set(k,[]);
+  groups.get(k).push(e);
  }
- const order=['Kit','Ventilation et aspiration','Oxygène','Protection et Hygiène','Immobilisation et sécurisation','Mobilisation','Appareil','Évacuation et Élimination','Hémorragie et plaies','Immobilisation','Accouchement'];
+ const order=['Kit','Ventilation et aspiration','Oxygène','Protection et Hygiène','Immobilisation et sécurisation','Mobilisation','Appareil','Évacuation et Élimination','Hémorragie et plaies','Immobilisation','Accouchement','Autres matériels'];
  let html='';
  for(const [k,items] of [...groups].sort((a,b)=>{const [ac,af]=a[0].split('||'),[bc,bf]=b[0].split('||');return ac.localeCompare(bc,'fr')||order.indexOf(af)-order.indexOf(bf)})){
   const [compartment,family]=k.split('||');
-  html+=`<details class="family-section" open><summary class="group-title"><span>${esc(compartment)} · ${esc(family)}</span><span>${items.length} matériel(s)　⌄</span></summary>${items.map(entityCard).join('')}</details>`;
+  html+=`<details class="family-section" open><summary class="group-title"><span>${esc(compartment)} · ${esc(family)}</span><span>${items.length} matériel(s)</span></summary>${items.map(entityCard).join('')}</details>`;
  }
- $('#inventoryList').innerHTML=html||'<div class="empty">Aucun matériel ne correspond à ces filtres.</div>';bindItemActions($('#inventoryList'));
+ $('#inventoryList').innerHTML=html||'<div class="empty">Aucun matériel ne correspond à ces filtres. Essaie de laisser l’emplacement sur « Tous les emplacements ».</div>';
+ bindItemActions($('#inventoryList'));
 }
 function alertCard(i,tag){return `<article class="alert-card"><div class="item-top"><div><div class="item-name">${esc(displayItemName(i))}</div><div class="item-meta">${esc(i.vehicle)} · ${esc(i.location||'Emplacement non renseigné')}<br>Présent : ${i.actual} / ${i.required} requis ${i.expiry?'· Péremption : '+dateFR(i.expiry):''}</div>${i.defect?`<div class="item-meta">Défaut : ${esc(i.defect)}</div>`:''}</div><button class="small-btn" data-edit="${esc(i.id)}">Ouvrir</button></div><span class="pill ${badgeClass(tag)}">${esc(tag)}</span></article>`}
 function renderAlerts(){
@@ -283,6 +289,6 @@ $('#importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{c
 $('#resetBtn').onclick=()=>{if(confirm('Réinitialiser l’application avec les données du fichier Excel ? Toutes les modifications et l’historique seront perdus.')){state={items:seed.items.map(x=>({...x})),zones:[...seed.zones],history:[],magasin:MAGASIN_SEED.map(x=>({...x})),magasinSourceVersion:2};save();initFilters();toast('Inventaire initial restauré')}};
 $('#themeBtn').onclick=()=>{document.body.classList.toggle('light');localStorage.setItem('inventaire-theme',document.body.classList.contains('light')?'light':'dark')};
 $('#itemDialog').addEventListener('close',()=>{if(!$('#editId').value){$('#itemForm').reset()}});
-(async()=>{try{seed=await loadSeed();const raw=localStorage.getItem(STORE);if(raw){const d=JSON.parse(raw);state={items:Array.isArray(d.items)?d.items:seed.items.map(x=>({...x})),zones:Array.isArray(d.zones)?d.zones:[...seed.zones],history:Array.isArray(d.history)?d.history:[],magasin:d.magasinSourceVersion===2&&Array.isArray(d.magasin)&&d.magasin.length?d.magasin:MAGASIN_SEED.map(x=>({...x})),magasinSourceVersion:2}}else state={items:seed.items.map(x=>({...x})),zones:[...seed.zones],history:[],magasin:MAGASIN_SEED.map(x=>({...x})),magasinSourceVersion:2};if(localStorage.getItem('inventaire-theme')==='light')document.body.classList.add('light');initFilters();render();if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});}catch(e){console.error('Erreur au démarrage de l’inventaire :',e);const main=document.querySelector('main');if(main){const detail=(e&&e.stack)?e.stack:String(e);main.innerHTML='<div class="empty startup-error"><strong>Erreur au démarrage de l’application</strong><p>Le chargement des données intégrées a réussi ou une erreur est survenue pendant l’initialisation.</p><pre></pre></div>';main.querySelector('pre').textContent=detail;}}})();
+(async()=>{try{seed=await loadSeed();const raw=localStorage.getItem(STORE);if(raw){const d=JSON.parse(raw);state={items:Array.isArray(d.items)&&d.items.length?d.items:seed.items.map(x=>({...x})),zones:Array.isArray(d.zones)?d.zones:[...seed.zones],history:Array.isArray(d.history)?d.history:[],magasin:d.magasinSourceVersion===2&&Array.isArray(d.magasin)&&d.magasin.length?d.magasin:MAGASIN_SEED.map(x=>({...x})),magasinSourceVersion:2}}else state={items:seed.items.map(x=>({...x})),zones:[...seed.zones],history:[],magasin:MAGASIN_SEED.map(x=>({...x})),magasinSourceVersion:2};if(localStorage.getItem('inventaire-theme')==='light')document.body.classList.add('light');initFilters();render();if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});}catch(e){console.error('Erreur au démarrage de l’inventaire :',e);const main=document.querySelector('main');if(main){const detail=(e&&e.stack)?e.stack:String(e);main.innerHTML='<div class="empty startup-error"><strong>Erreur au démarrage de l’application</strong><p>Le chargement des données intégrées a réussi ou une erreur est survenue pendant l’initialisation.</p><pre></pre></div>';main.querySelector('pre').textContent=detail;}}})();
 
 $('#closeTransferBtn').onclick=()=>$('#transferDialog').close();$('#cancelTransferBtn').onclick=()=>$('#transferDialog').close();
