@@ -21,8 +21,9 @@
       <div class="section-head"><div><div class="eyebrow">PAR VÉHICULE ET COMPARTIMENT</div><h2>Matériel</h2></div><button class="primary" id="addItemBtn">＋ Ajouter</button></div>
       <div class="filters">
         <label>Ambulance<select id="vehicleFilter"></select></label>
-        <label>Zone<select id="zoneFilter"></select></label>
-        <label class="search-label">Recherche<input id="searchInput" type="search" placeholder="Nom du matériel…"></label>
+        <button class="primary" id="validateVehicleBtn" type="button" disabled>Valider l’ambulance</button>
+        <label hidden>Zone<select id="zoneFilter"></select></label>
+        <label class="search-label" hidden>Recherche<input id="searchInput" type="search" placeholder="Nom du matériel…"></label>
       </div>
       <div class="hint">Le matériel non opérationnel reste comptabilisé dans la quantité présente. Les variantes sont regroupées sous leur matériel principal.</div>
       <div id="inventoryList"></div>
