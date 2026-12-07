@@ -1,4 +1,4 @@
-INVENTAIRE AMBULANCE — VERSION PWA MODIFIÉE
+INVENTAIRE AMBULANCE — VERSION PWA MODIFIÉE (MAGASIN FEUILLE 3)
 
 Fonctionnalités
 - Inventaire prérempli depuis la feuille « Ambulance » du classeur Inventaire_Ambulance_3.1.50_classement_cellule_sac.xlsx.
@@ -6,10 +6,10 @@ Fonctionnalités
 - 10 véhicules : A2, A3, A4, A4 New, A5, A8, A9, AG 1, AG6 et AG7.
 - 21 zones/compartiments d'origine.
 - Navigation : Inventaire, Magasin, Alertes, Historique et Sauvegarde.
-- Magasin : liste globale dédoublonnée, recherche par désignation, quantité totale et détail des véhicules/emplacements. Cette vue réutilise le stock de l'inventaire et ne crée aucun stock parallèle.
+- Magasin indépendant, importé exclusivement depuis la feuille « Feuille3 » du classeur Magasin Abian.xlsx. Les 94 lignes de matériel sont classées par emplacement : Armoire 1, Au niveau des portes, Armoire 2, Étagères 1 à 4. Quantités et dates sources conservées ; les quantités non renseignées restent indiquées comme telles. La ligne de synthèse « Sonde d’aspiration L50 » n’est pas additionnée aux variantes pour éviter un double comptage.
 - Regroupement des variantes : gants S/M/L/XL, sondes d'aspiration L50 par couleur, canules de Guedel Size 1 à 5. Chaque variante conserve sa quantité et sa date de péremption. Les contrôles ARS sont calculés sur un total de 3 : 3 boîtes de gants toutes tailles confondues, 3 sondes L50 toutes couleurs confondues et 3 canules de Guedel toutes tailles confondues. Les lignes globales du classeur servent de référence de contrôle et de date la plus courte ; elles ne sont pas ajoutées une seconde fois au stock.
-- Transfert déclenché depuis la fiche du matériel dans l'inventaire. La quantité est retirée de l'origine et ajoutée à la destination.
-- Historique daté des transferts, avec suppression individuelle d'une entrée sans annuler le transfert déjà effectué.
+- Transfert déclenché depuis une fiche de l’inventaire ou une ligne du Magasin. Depuis le Magasin, la quantité est retirée du stock de l’emplacement source puis ajoutée à l’ambulance et à la zone choisies.
+- Historique daté des transferts, avec origine (Magasin + emplacement ou ambulance), destination, quantité et dates sources. Suppression individuelle d’une entrée sans annuler le transfert déjà effectué.
 - Alertes : matériel non opérationnel, périmés, dates courtes (6 mois), manquants/quantités insuffisantes et dates absentes/à contrôler.
 - Annuler l'ajout ferme la fiche sans enregistrer de nouveau matériel.
 - Sauvegarde/restauration manuelle JSON.
@@ -25,3 +25,8 @@ Les données modifiées sont conservées dans le stockage local du navigateur/ap
 
 Remarques sur le classeur source
 La feuille « VSL et Taxi » était vide (1 ligne, 1 colonne). Aucun matériel VSL/Taxi n’a donc été créé. Les catégories ont été reprises depuis les lignes d’en-tête du tableau Ambulance. Le statut « non opérationnel » est une information ajoutée dans l’application et ne modifie pas la quantité physique présente.
+
+Classement des familles de matériel (version 10)
+- Cellule : Kit ; Ventilation et aspiration ; Oxygène ; Protection et Hygiène ; Immobilisation et sécurisation ; Mobilisation ; Appareil ; Évacuation et Élimination.
+- Sac de secours : Ventilation et aspiration ; Oxygène ; Protection et Hygiène ; Hémorragie et plaies ; Immobilisation ; Accouchement ; Appareil.
+Le classement est calculé à l'affichage à partir du type d'emplacement, de la catégorie source et du nom du matériel. Les données de stock ne sont pas modifiées.

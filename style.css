@@ -25,3 +25,5 @@ button{cursor:pointer}
  .history-route{align-items:stretch;flex-direction:column}
  .history-route>b{transform:rotate(90deg);align-self:center}
 }
+
+.magasin-location{margin-bottom:16px}.magasin-card .location-line{align-items:center;flex-wrap:wrap}.magasin-card .location-line span{flex:1 1 190px;min-width:0}.magasin-card .location-line .small-btn{flex:0 0 auto}

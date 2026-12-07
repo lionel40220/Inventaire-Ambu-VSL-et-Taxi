@@ -28,9 +28,9 @@
       <div id="inventoryList"></div>
     </section>
     <section id="magasin" class="panel">
-      <div class="section-head"><div><div class="eyebrow">STOCK CENTRAL</div><h2>Magasin</h2></div></div>
+      <div class="section-head"><div><div class="eyebrow">VUE GLOBALE DU PARC</div><h2>Magasin</h2></div></div>
       <label class="magasin-search">Rechercher un matériel<input id="magasinSearch" type="search" placeholder="Nom du matériel…"></label>
-      <div class="hint">Stock central issu des feuilles « Armoires » et « Étagères » du fichier Magasin Abian. Les transferts diminuent le stock du Magasin et alimentent l’inventaire de l’ambulance choisie.</div>
+      <div class="hint">Stock du Magasin classé par emplacement, selon la feuille 3 du fichier source. Les quantités et dates affichées sont celles du tableau.</div>
       <div id="magasinList"></div>
     </section>
     <section id="alerts" class="panel">
@@ -74,7 +74,7 @@
   <dialog id="transferDialog">
     <form id="transferFormModal" class="dialog-form">
       <div class="dialog-head"><div><div class="eyebrow">MOUVEMENT DE STOCK</div><h2>Transférer le matériel</h2></div><button type="button" class="icon-btn" id="closeTransferBtn" aria-label="Fermer">×</button></div>
-      <input type="hidden" id="transferSourceId">
+      <input type="hidden" id="transferSourceId"><input type="hidden" id="transferSourceType" value="ambulance">
       <div id="transferMaterialLabel" class="hint"></div>
       <div class="form-row"><label>Quantité<input id="transferQtyModal" type="number" min="1" step="1" value="1" required></label><label>Ambulance d’arrivée<select id="transferDestVehicle" required></select></label></div>
       <label>Zone d’arrivée<select id="transferDestZone" required></select></label>
@@ -83,5 +83,5 @@
     </form>
   </dialog>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=9"></script>
+  <script src="app.js?v=10"></script>
 </body></html>
