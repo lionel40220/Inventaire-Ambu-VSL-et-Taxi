@@ -113,7 +113,7 @@ function familyChildren(parent,items){
 }
 function makeEntities(items){
  const used=new Set(),entities=[];
- const sorted=[...items].sort((a,b)=>a.vehicle.localeCompare(b.vehicle,'fr')||a.category.localeCompare(b.category,'fr')||a.name.localeCompare(b.name,'fr'));
+ const sorted=[...items].sort((a,b)=>String(a.vehicle||'').localeCompare(String(b.vehicle||''),'fr')||String(a.category||'').localeCompare(String(b.category||''),'fr')||String(a.name||'').localeCompare(String(b.name||''),'fr'));
  for(const item of sorted){
   if(used.has(item.id))continue;
   const info=familyInfo(item);
@@ -162,38 +162,45 @@ function renderInventory(){
  const veh=$('#vehicleFilter').value||'',zone=$('#zoneFilter').value||'',q=$('#searchInput').value.trim().toLocaleLowerCase('fr');
  const filtered=state.items.filter(i=>{
   const base=vehicleKey(i.vehicle),compartment=compartmentKey(i.vehicle);
-  return (!veh||base===veh)&&(!zone||compartment===zone)&&(!q||(String(i.name||'')+' '+String(i.category||'')+' '+String(i.location||'')+' '+String(i.vehicle||'')).toLocaleLowerCase('fr').includes(q));
+  const text=(String(i.name||'')+' '+String(i.category||'')+' '+String(i.location||'')+' '+String(i.vehicle||'')).toLocaleLowerCase('fr');
+  return (!veh||base===vehicleKey(veh))&&(!zone||compartment===zone)&&(!q||text.includes(q));
  });
- let entities=makeEntities(filtered);
- // Sans ambulance sélectionnée, regrouper les matériels identiques et afficher toutes les ambulances concernées.
- if(!veh){
-  const merged=new Map(),families=[];
-  for(const e of entities){
-   if(e.family){families.push(e);continue;}
-   const key=norm(e.items[0].name)+'||'+compartmentKey(e.items[0].vehicle);
-   if(!merged.has(key))merged.set(key,{...e,items:[...e.items],vehicle:''});
-   else merged.get(key).items.push(...e.items);
-  }
-  entities=[...merged.values(),...families];
- }
- for(const e of entities){
-  e.vehicle=[...new Set(e.items.map(i=>vehicleKey(i.vehicle)))].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true})).join(', ');
- }
- const groups=new Map();
- for(const e of entities){
-  const compartment=compartmentKey(e.items[0].vehicle)||'Emplacement non renseigné';
-  const family=inventoryFamily(e.items[0])||'Autres matériels';
-  const k=compartment+'||'+family;
-  if(!groups.has(k))groups.set(k,[]);
-  groups.get(k).push(e);
- }
- const order=['Kit','Ventilation et aspiration','Oxygène','Protection et Hygiène','Immobilisation et sécurisation','Mobilisation','Appareil','Évacuation et Élimination','Hémorragie et plaies','Immobilisation','Accouchement','Autres matériels'];
  let html='';
- for(const [k,items] of [...groups].sort((a,b)=>{const [ac,af]=a[0].split('||'),[bc,bf]=b[0].split('||');return ac.localeCompare(bc,'fr')||order.indexOf(af)-order.indexOf(bf)})){
-  const [compartment,family]=k.split('||');
-  html+=`<details class="family-section" open><summary class="group-title"><span>${esc(compartment)} · ${esc(family)}</span><span>${items.length} matériel(s)</span></summary>${items.map(entityCard).join('')}</details>`;
+ try{
+  let entities=makeEntities(filtered);
+  // En vue globale, les matériels identiques sont réunis, sans mélanger les compartiments.
+  if(!veh){
+   const merged=new Map(),families=[];
+   for(const e of entities){
+    if(e.family){families.push(e);continue;}
+    const key=norm(e.items[0].name)+'||'+compartmentKey(e.items[0].vehicle);
+    if(!merged.has(key))merged.set(key,{...e,items:[...e.items],vehicle:''});
+    else merged.get(key).items.push(...e.items);
+   }
+   entities=[...merged.values(),...families];
+  }
+  for(const e of entities){
+   e.vehicle=[...new Set(e.items.map(i=>vehicleKey(i.vehicle)))].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true})).join(', ');
+  }
+  const groups=new Map();
+  for(const e of entities){
+   const compartment=compartmentKey(e.items[0].vehicle)||'Emplacement non renseigné';
+   const family=inventoryFamily(e.items[0])||'Autres matériels';
+   const k=compartment+'||'+family;
+   if(!groups.has(k))groups.set(k,[]);
+   groups.get(k).push(e);
+  }
+  const order=['Kit','Ventilation et aspiration','Oxygène','Protection et Hygiène','Immobilisation et sécurisation','Mobilisation','Appareil','Évacuation et Élimination','Hémorragie et plaies','Immobilisation','Accouchement','Autres matériels'];
+  for(const [k,items] of [...groups].sort((a,b)=>{const [ac,af]=a[0].split('||'),[bc,bf]=b[0].split('||');const ai=order.indexOf(af),bi=order.indexOf(bf);return ac.localeCompare(bc,'fr')||(ai<0?999:ai)-(bi<0?999:bi)||af.localeCompare(bf,'fr')})){
+   const [compartment,family]=k.split('||');
+   html+=`<details class="family-section" open><summary class="group-title"><span>${esc(compartment)} · ${esc(family)}</span><span>${items.length} matériel(s)</span></summary>${items.map(entityCard).join('')}</details>`;
+  }
+ }catch(err){
+  console.error('Erreur de classement de l’inventaire :',err);
+  // Affichage de secours : ne jamais laisser la liste vide à cause d'un problème de classement.
+  html=filtered.map(i=>`<article class="item-card"><div class="item-name">${esc(displayItemName(i))}</div><div class="item-meta">${esc(vehicleKey(i.vehicle))} · ${esc(compartmentKey(i.vehicle)||'Emplacement non renseigné')} · ${esc(i.category||'Sans famille')}<br>Présent : ${Number(i.actual)||0} / ${Number(i.required)||0} requis</div><div class="item-actions"><button class="small-btn" data-edit="${esc(i.id)}">Modifier</button><button class="small-btn" data-transfer="${esc(i.id)}">Transférer</button></div></article>`).join('');
  }
- $('#inventoryList').innerHTML=html||'<div class="empty">Aucun matériel ne correspond à ces filtres. Essaie de laisser l’emplacement sur « Tous les emplacements ».</div>';
+ $('#inventoryList').innerHTML=filtered.length?(html||'<div class="empty">Les matériels ont été trouvés, mais leur classement est indisponible.</div>'):'<div class="empty">Aucun matériel ne correspond à ces filtres. Choisis « Toutes les ambulances » ou « Tous les emplacements » pour élargir la recherche.</div>';
  bindItemActions($('#inventoryList'));
 }
 function alertCard(i,tag){return `<article class="alert-card"><div class="item-top"><div><div class="item-name">${esc(displayItemName(i))}</div><div class="item-meta">${esc(i.vehicle)} · ${esc(i.location||'Emplacement non renseigné')}<br>Présent : ${i.actual} / ${i.required} requis ${i.expiry?'· Péremption : '+dateFR(i.expiry):''}</div>${i.defect?`<div class="item-meta">Défaut : ${esc(i.defect)}</div>`:''}</div><button class="small-btn" data-edit="${esc(i.id)}">Ouvrir</button></div><span class="pill ${badgeClass(tag)}">${esc(tag)}</span></article>`}
