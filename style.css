@@ -30,3 +30,5 @@ button{cursor:pointer}
 .family-section{margin:0 0 8px}.family-section>.group-title{cursor:pointer;list-style:none;gap:12px}.family-section>.group-title::-webkit-details-marker{display:none}.family-section>.group-title:after{content:'⌄';color:var(--muted);font-size:1rem}.family-section:not([open])>.group-title:after{content:'›'}.family-section:not([open])>.group-title{border-bottom:1px solid var(--line)}
 
 #validateVehicleBtn{align-self:end;min-height:42px}#validateVehicleBtn:disabled{opacity:.45;cursor:not-allowed}
+.compartment-section{margin:12px 0 18px;padding:0 10px 8px;border:1px solid var(--line);border-radius:14px;background:var(--surface2)}
+.compartment-title{font-size:.96rem;padding:14px 2px 10px;border-bottom:1px solid var(--line);margin-bottom:5px}
