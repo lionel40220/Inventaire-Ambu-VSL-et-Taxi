@@ -85,8 +85,22 @@ function dateStatus(item){
 }
 function itemStatus(i){if(i.nonOperational)return 'Non opérationnel';const ds=dateStatus(i);if(ds==='Périmé')return ds;if(i.actual<i.required)return 'Manquant / quantité insuffisante';return ds}
 function badgeClass(s){if(s==='Conforme'||s==='Conforme (sans péremption)')return 'good';if(s==='Date courte'||s==='À contrôler (sans péremption)')return 'warn';if(s==='Non opérationnel'||s==='Périmé'||s==='Manquant / quantité insuffisante'||s==='À remplacer (sans péremption)'||s==='Date absente')return 'bad';return 'info'}
-function vehicleKey(value){const raw=String(value||'').split(' - ')[0].trim();const key=raw.toLocaleUpperCase('fr').replace(/\s+/g,' ');if(key==='AG 1'||key==='AG1')return 'AG1';if(key==='A4 NEW'||key==='A4')return 'A4';return key;}
-function compartmentKey(value){const raw=String(value||'');const n=norm(raw);const parts=raw.split(/\s+[—–-]\s+/).map(x=>norm(x));if(n.includes('sac de secours')||parts.includes('ss')||/(^|\s)ss($|\s)/.test(n))return 'Sac de secours';if(n.includes('cellule')||parts.includes('c')||/(^|\s)c($|\s)/.test(n))return 'Cellule';return '';}
+function vehicleKey(value){
+ const raw=String(value||'').trim();
+ // Les données historiques peuvent utiliser « AG 1 », « AG1 » ou « A4 New ».
+ const prefix=raw.split(/\s+[—–-]\s+/)[0].split(/\s+-\s+/)[0].trim();
+ const key=prefix.toLocaleUpperCase('fr').replace(/\s+/g,' ');
+ if(/^AG\s*1$/.test(key))return 'AG1';
+ if(/^A4(?:\s+NEW)?$/.test(key))return 'A4';
+ return key;
+}
+function compartmentKey(value){
+ const raw=String(value||'');const n=norm(raw);
+ const parts=raw.split(/\s+[—–-]\s+/).map(x=>norm(x));
+ if(n.includes('sac de secours')||parts.includes('ss')||/(^|[^a-z])ss([^a-z]|$)/.test(n))return 'Sac de secours';
+ if(n.includes('cellule')||parts.includes('c')||/(^|[^a-z])c([^a-z]|$)/.test(n))return 'Cellule';
+ return '';
+}
 function ambulanceNames(){return [...new Set(state.items.map(i=>vehicleKey(i.vehicle)))].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true}))}
 function zonesFor(vehicle){return [...new Set(state.items.filter(i=>i.vehicle.split(' - ')[0]===vehicle).map(i=>i.vehicle))].sort()}
 function fillSelect(sel,values,first){sel.innerHTML=(first?`<option value="">${esc(first)}</option>`:'')+values.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('')}
@@ -174,12 +188,12 @@ function renderInventory(){
   for(const i of filtered){
    const comp=compartmentKey(i.vehicle)||'Emplacement non renseigné';
    const family=inventoryFamily(i)||'Autres matériels';
-   const key=norm(i.name)+'||'+comp+'||'+family;
+   const key=norm(i.name)+'||'+family;
    if(!merged.has(key))merged.set(key,{name:i.name,comp,family,items:[]});
    merged.get(key).items.push(i);
   }
   for(const x of merged.values()){
-   const key=x.comp+'||'+x.family;
+   const key='Tous les emplacements'+'||'+x.family;
    if(!grouped.has(key))grouped.set(key,[]);
    grouped.get(key).push(x);
   }
@@ -204,7 +218,7 @@ function renderInventory(){
    const vehicles=[...new Set(e.items.map(i=>vehicleKey(i.vehicle)))].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true})).join(', ');
    const qty=e.items.reduce((n,i)=>n+(Number(i.actual)||0),0);
    const req=e.items.reduce((n,i)=>n+(Number(i.required)||0),0);
-   const variants=e.items.map(i=>`<div class="variant-row"><div class="variant-info"><strong>${esc(i.name)}</strong><span>Ambulance : ${esc(vehicleKey(i.vehicle))} · Qté : <b>${Number(i.actual)||0}</b>${Number(i.required)>0?' / '+Number(i.required)+' requis':''}${i.expiry?' · Péremption : '+dateFR(i.expiry):i.expiryRaw?' · Date indiquée : '+esc(i.expiryRaw):' · Sans date'}${i.nonOperational?' · Non opérationnel':''}${i.defect?' · Défaut : '+esc(i.defect):''}</span></div><div class="item-actions"><button class="small-btn" data-edit="${esc(i.id)}">Modifier</button><button class="small-btn" data-transfer="${esc(i.id)}">Transférer</button></div></div>`).join('');
+   const variants=e.items.map(i=>`<div class="variant-row"><div class="variant-info"><strong>${esc(i.name)}</strong><span>Ambulance : ${esc(vehicleKey(i.vehicle))} · Emplacement : ${esc(compartmentKey(i.vehicle)||'Non renseigné')} · Qté : <b>${Number(i.actual)||0}</b>${Number(i.required)>0?' / '+Number(i.required)+' requis':''}${i.expiry?' · Péremption : '+dateFR(i.expiry):i.expiryRaw?' · Date indiquée : '+esc(i.expiryRaw):' · Sans date'}${i.nonOperational?' · Non opérationnel':''}${i.defect?' · Défaut : '+esc(i.defect):''}</span></div><div class="item-actions"><button class="small-btn" data-edit="${esc(i.id)}">Modifier</button><button class="small-btn" data-transfer="${esc(i.id)}">Transférer</button></div></div>`).join('');
    html+=`<article class="item-card"><div class="item-name">${esc(e.name)}</div><div class="item-meta">Ambulance(s) : ${esc(vehicles)} · Quantité totale : <b class="qty">${qty}</b>${req?' / '+req+' requis':''}</div>${e.items.length>1?`<details class="variant-details"><summary>Voir les lignes et variantes (${e.items.length})</summary>${variants}</details>`:variants}</article>`;
   }
   html+='</details>';
