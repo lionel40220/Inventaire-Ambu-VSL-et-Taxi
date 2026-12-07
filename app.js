@@ -1,7 +1,7 @@
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 // Gestion des interactions en délégation : reste fonctionnelle même si le rendu est réinitialisé.
 document.addEventListener('click',e=>{const tab=e.target.closest('.tab');if(tab){e.preventDefault();activateTab(tab.dataset.tab)}});
-document.addEventListener('change',e=>{if(e.target.matches('#vehicleFilter,#zoneFilter'))renderInventory()});
+document.addEventListener('change',e=>{if(e.target.matches('#vehicleFilter,#zoneFilter')){renderInventory();}});
 document.addEventListener('input',e=>{if(e.target.matches('#searchInput'))renderInventory();if(e.target.matches('#magasinSearch'))renderMagasin()});
 const STORE='inventaire-ambulance-data-v1';
 let seed=null,state=null;
@@ -89,14 +89,18 @@ function ambulanceNames(){return [...new Set(state.items.map(i=>i.vehicle.split(
 function zonesFor(vehicle){return [...new Set(state.items.filter(i=>i.vehicle.split(' - ')[0]===vehicle).map(i=>i.vehicle))].sort()}
 function fillSelect(sel,values,first){sel.innerHTML=(first?`<option value="">${esc(first)}</option>`:'')+values.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('')}
 function initFilters(){
- const vf=$('#vehicleFilter');
+ const vf=$('#vehicleFilter'),zf=$('#zoneFilter');
  const order=['AG1','A2','A3','A4','A5','AG6','AG7','A8','A9'];
- const available=ambulanceNames();
+ const currentVehicle=vf.value,currentZone=zf.value;
+ // Les choix restent disponibles même si une ambulance n'a pas encore de matériel saisi.
  fillSelect(vf,order,'Toutes les ambulances');
- fillSelect($('#zoneFilter'),['Cellule','Sac de secours'],'Tous les emplacements');
- $('#searchInput').value='';
+ fillSelect(zf,['Cellule','Sac de secours'],'Tous les emplacements');
+ vf.value=order.includes(currentVehicle)?currentVehicle:'';
+ zf.value=['Cellule','Sac de secours'].includes(currentZone)?currentZone:'';
+ $('#searchInput').value=$('#searchInput').value||'';
  fillSelect($('#itemVehicle'),state.zones);fillSelect($('#transferDestVehicle'),ambulanceNames());updateTransferZones();
 }
+
 function metrics(){
  const all=effectiveInventoryItems(),groups=makeEntities(state.items).filter(e=>e.family),present=all.reduce((n,i)=>n+Number(i.actual||0),0),short=all.filter(i=>!familyInfo(i)&&dateStatus(i)==='Date courte').length+groups.filter(e=>entitySummary(e.items,e.family,e.controlItems||[]).status==='Date courte').length,missing=all.filter(i=>!familyInfo(i)&&i.actual<i.required).length+groups.filter(e=>entitySummary(e.items,e.family,e.controlItems||[]).qty<e.family.required).length,defects=all.filter(i=>i.nonOperational).length,expired=all.filter(i=>!familyInfo(i)&&dateStatus(i)==='Périmé').length+groups.filter(e=>entitySummary(e.items,e.family,e.controlItems||[]).status==='Périmé').length;
  $('#summary').innerHTML=`<div class="metric"><strong>${all.length.toLocaleString('fr-FR')}</strong><span>Références matériel</span></div><div class="metric"><strong>${present.toLocaleString('fr-FR')}</strong><span>Unités présentes</span></div><div class="metric"><strong>${missing.toLocaleString('fr-FR')}</strong><span>Manquants / insuffisants</span></div><div class="metric"><strong>${(short+defects+expired).toLocaleString('fr-FR')}</strong><span>Alertes à traiter</span></div>`;
@@ -204,7 +208,7 @@ function renderAlerts(){
  $('#alertGroups').innerHTML=sets.map(([title,items])=>`<div class="group-title"><span>${title}</span><span>${items.length}</span></div>${items.length?items.map(([i,t])=>alertCard(i,t)).join(''):'<div class="empty">Aucun élément.</div>'}`).join('');
  bindItemActions($('#alertGroups'));
 }
-function magasinEntries(){return state.magasin||[]}
+function magasinEntries(){if(!Array.isArray(state.magasin)||state.magasin.length===0){state.magasin=MAGASIN_SEED.map(x=>({...x}));state.magasinSourceVersion=2;save()}return state.magasin}
 function magasinLabel(i){
  const n=norm(i.name);let m=n.match(/^canules? de guedel\s*:\s*(size\s*[1-5])$/);if(m)return {name:'Canules de Guedel',variant:'Size '+m[1].replace(/\D/g,'')};
  m=n.match(/^sonde d'aspiration l50\s*$/);if(m)return {name:"Sondes d'aspiration L50",variant:''};
@@ -272,12 +276,13 @@ $('#transferFormModal').onsubmit=e=>{
  $('#transferDialog').close();save();initFilters();toast('Transfert enregistré et ajouté à l’historique');
 };
 $('#addItemBtn').onclick=()=>openEdit();
+$('#vehicleFilter').addEventListener('change',renderInventory);$('#zoneFilter').addEventListener('change',renderInventory);$('#searchInput').addEventListener('input',renderInventory);
 $('#clearHistoryBtn').onclick=()=>{if(confirm('Effacer tout l’historique des transferts ? Les transferts déjà effectués ne seront pas annulés.')){state.history=[];save();toast('Historique effacé')}};
 $('#exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify({...state,backupCreatedAt:nowISO(),formatVersion:2},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='sauvegarde-inventaire-ambulance-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(url);toast('Sauvegarde téléchargée')};
-$('#importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.items)||!Array.isArray(d.history))throw new Error('format');if(confirm('Remplacer les données actuelles par cette sauvegarde ?')){state={items:d.items,zones:d.zones||seed.zones,history:d.history,magasin:d.magasinSourceVersion===2&&Array.isArray(d.magasin)?d.magasin:MAGASIN_SEED.map(x=>({...x})),magasinSourceVersion:2};save();initFilters();toast('Sauvegarde restaurée')}}catch(err){toast('Fichier de sauvegarde invalide.')}e.target.value=''};
+$('#importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.items)||!Array.isArray(d.history))throw new Error('format');if(confirm('Remplacer les données actuelles par cette sauvegarde ?')){state={items:d.items,zones:d.zones||seed.zones,history:d.history,magasin:d.magasinSourceVersion===2&&Array.isArray(d.magasin)&&d.magasin.length?d.magasin:MAGASIN_SEED.map(x=>({...x})),magasinSourceVersion:2};save();initFilters();toast('Sauvegarde restaurée')}}catch(err){toast('Fichier de sauvegarde invalide.')}e.target.value=''};
 $('#resetBtn').onclick=()=>{if(confirm('Réinitialiser l’application avec les données du fichier Excel ? Toutes les modifications et l’historique seront perdus.')){state={items:seed.items.map(x=>({...x})),zones:[...seed.zones],history:[],magasin:MAGASIN_SEED.map(x=>({...x})),magasinSourceVersion:2};save();initFilters();toast('Inventaire initial restauré')}};
 $('#themeBtn').onclick=()=>{document.body.classList.toggle('light');localStorage.setItem('inventaire-theme',document.body.classList.contains('light')?'light':'dark')};
 $('#itemDialog').addEventListener('close',()=>{if(!$('#editId').value){$('#itemForm').reset()}});
-(async()=>{try{seed=await loadSeed();const raw=localStorage.getItem(STORE);if(raw){const d=JSON.parse(raw);state={items:Array.isArray(d.items)?d.items:seed.items.map(x=>({...x})),zones:Array.isArray(d.zones)?d.zones:[...seed.zones],history:Array.isArray(d.history)?d.history:[],magasin:d.magasinSourceVersion===2&&Array.isArray(d.magasin)?d.magasin:MAGASIN_SEED.map(x=>({...x})),magasinSourceVersion:2}}else state={items:seed.items.map(x=>({...x})),zones:[...seed.zones],history:[],magasin:MAGASIN_SEED.map(x=>({...x})),magasinSourceVersion:2};if(localStorage.getItem('inventaire-theme')==='light')document.body.classList.add('light');initFilters();render();if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});}catch(e){console.error('Erreur au démarrage de l’inventaire :',e);const main=document.querySelector('main');if(main){const detail=(e&&e.stack)?e.stack:String(e);main.innerHTML='<div class="empty startup-error"><strong>Erreur au démarrage de l’application</strong><p>Le chargement des données intégrées a réussi ou une erreur est survenue pendant l’initialisation.</p><pre></pre></div>';main.querySelector('pre').textContent=detail;}}})();
+(async()=>{try{seed=await loadSeed();const raw=localStorage.getItem(STORE);if(raw){const d=JSON.parse(raw);state={items:Array.isArray(d.items)?d.items:seed.items.map(x=>({...x})),zones:Array.isArray(d.zones)?d.zones:[...seed.zones],history:Array.isArray(d.history)?d.history:[],magasin:d.magasinSourceVersion===2&&Array.isArray(d.magasin)&&d.magasin.length?d.magasin:MAGASIN_SEED.map(x=>({...x})),magasinSourceVersion:2}}else state={items:seed.items.map(x=>({...x})),zones:[...seed.zones],history:[],magasin:MAGASIN_SEED.map(x=>({...x})),magasinSourceVersion:2};if(localStorage.getItem('inventaire-theme')==='light')document.body.classList.add('light');initFilters();render();if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});}catch(e){console.error('Erreur au démarrage de l’inventaire :',e);const main=document.querySelector('main');if(main){const detail=(e&&e.stack)?e.stack:String(e);main.innerHTML='<div class="empty startup-error"><strong>Erreur au démarrage de l’application</strong><p>Le chargement des données intégrées a réussi ou une erreur est survenue pendant l’initialisation.</p><pre></pre></div>';main.querySelector('pre').textContent=detail;}}})();
 
 $('#closeTransferBtn').onclick=()=>$('#transferDialog').close();$('#cancelTransferBtn').onclick=()=>$('#transferDialog').close();

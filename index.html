@@ -20,8 +20,8 @@
     <section id="inventory" class="panel active">
       <div class="section-head"><div><div class="eyebrow">PAR VÉHICULE ET COMPARTIMENT</div><h2>Matériel</h2></div><button class="primary" id="addItemBtn">＋ Ajouter</button></div>
       <div class="filters">
-        <label>Ambulance<select id="vehicleFilter"></select></label>
-        <label>Emplacement<select id="zoneFilter"></select></label>
+        <label>Ambulance<select id="vehicleFilter"><option value="">Toutes les ambulances</option><option>AG1</option><option>A2</option><option>A3</option><option>A4</option><option>A5</option><option>AG6</option><option>AG7</option><option>A8</option><option>A9</option></select></label>
+        <label>Emplacement<select id="zoneFilter"><option value="">Tous les emplacements</option><option>Cellule</option><option>Sac de secours</option></select></label>
         <label class="search-label">Recherche<input id="searchInput" type="search" placeholder="Nom du matériel…"></label>
       </div>
       <div class="hint">Le matériel non opérationnel reste comptabilisé dans la quantité présente. Les variantes sont regroupées sous leur matériel principal.</div>
@@ -83,5 +83,5 @@
     </form>
   </dialog>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=14"></script>
+  <script src="app.js?v=15"></script>
 </body></html>
