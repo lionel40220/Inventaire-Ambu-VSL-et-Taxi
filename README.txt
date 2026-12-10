@@ -31,3 +31,6 @@ Classement des familles de matériel (reprise du classeur Inventaire_Ambulance_3
 - Sac de secours : Ventilation et aspiration ; Oxygène ; Protection et Hygiène ; Hémorragie et plaies ; Immobilisation ; Accouchement ; Appareil.
 Les familles sont reprises du classement de la feuille « Ambulance » et ramenées aux deux listes demandées. Lorsqu’une famille présente dans le classeur ne fait pas partie de la liste de l’emplacement concerné, le matériel est rangé dans la famille correspondante de la liste demandée. Les quantités, dates et lignes de stock ne sont pas modifiées.
 Lorsqu’une ambulance est sélectionnée, l’affichage présente d’abord la Cellule puis le Sac de secours, chacun avec ses familles dans l’ordre indiqué. L’emplacement reste facultatif.
+
+
+Référentiel de l’inventaire : liste complète reprise du classeur « Inventaire_Ambulance_3.1.44 Appli.xlsx ». Les familles sont reprises depuis les en-têtes Excel. Les clamps ne sont présents que dans la famille Accouchement des Sacs de secours. Les sections Tiroirs AG6/AG7 sont également incluses.
