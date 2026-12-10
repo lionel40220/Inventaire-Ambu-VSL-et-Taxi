@@ -1,7 +1,7 @@
 INVENTAIRE AMBULANCE — VERSION PWA MODIFIÉE (MAGASIN FEUILLE 3)
 
 Fonctionnalités
-- Inventaire prérempli depuis la feuille « Ambulance » du classeur source de la version 12.
+- Inventaire prérempli depuis la feuille « Ambulance » du classeur Inventaire_Ambulance_3.1.50_classement_cellule_sac.xlsx.
 - 898 lignes de matériel importées, avec les quantités requises, quantités présentes, dates et emplacements disponibles dans le classeur.
 - 10 véhicules : A2, A3, A4, A4 New, A5, A8, A9, AG 1, AG6 et AG7.
 - 21 zones/compartiments d'origine.
@@ -26,11 +26,7 @@ Les données modifiées sont conservées dans le stockage local du navigateur/ap
 Remarques sur le classeur source
 La feuille « VSL et Taxi » était vide (1 ligne, 1 colonne). Aucun matériel VSL/Taxi n’a donc été créé. Les catégories ont été reprises depuis les lignes d’en-tête du tableau Ambulance. Le statut « non opérationnel » est une information ajoutée dans l’application et ne modifie pas la quantité physique présente.
 
-Classement des familles de matériel (reprise du classeur Inventaire_Ambulance_3.1.44_classement.xlsx)
+Classement des familles de matériel (version 10)
 - Cellule : Kit ; Ventilation et aspiration ; Oxygène ; Protection et Hygiène ; Immobilisation et sécurisation ; Mobilisation ; Appareil ; Évacuation et Élimination.
 - Sac de secours : Ventilation et aspiration ; Oxygène ; Protection et Hygiène ; Hémorragie et plaies ; Immobilisation ; Accouchement ; Appareil.
-Les familles sont reprises du classement de la feuille « Ambulance » et ramenées aux deux listes demandées. Lorsqu’une famille présente dans le classeur ne fait pas partie de la liste de l’emplacement concerné, le matériel est rangé dans la famille correspondante de la liste demandée. Les quantités, dates et lignes de stock ne sont pas modifiées.
-Lorsqu’une ambulance est sélectionnée, l’affichage présente d’abord la Cellule puis le Sac de secours, chacun avec ses familles dans l’ordre indiqué. L’emplacement reste facultatif.
-
-
-Référentiel de l’inventaire : liste complète reprise du classeur « Inventaire_Ambulance_3.1.44 Appli.xlsx ». Les familles sont reprises depuis les en-têtes Excel. Les clamps ne sont présents que dans la famille Accouchement des Sacs de secours. Les sections Tiroirs AG6/AG7 sont également incluses.
+Le classement est calculé à l'affichage à partir du type d'emplacement, de la catégorie source et du nom du matériel. Les données de stock ne sont pas modifiées.

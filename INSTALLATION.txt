@@ -9,6 +9,3 @@ INSTALLATION RAPIDE
 Pour GitHub Pages : envoyer les fichiers du dossier directement à la racine du dépôt, puis dans Settings > Pages choisir « Deploy from a branch », sélectionner la branche utilisée par le dépôt et le dossier « /(root) ».
 
 Pour tester rapidement sur ordinateur, ouvrir le dossier avec un petit serveur web local. Ne pas utiliser seulement file:// si tu veux tester le service worker.
-
-
-Cette version charge le référentiel complet du classeur Excel sélectionné. À la première ouverture, les anciennes lignes d’inventaire sont remplacées par cette liste ; l’historique des transferts et les données Magasin existantes sont conservés si présents.
