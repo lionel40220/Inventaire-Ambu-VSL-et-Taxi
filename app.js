@@ -42,6 +42,17 @@ function dateStatus(item){
  if(item.sourceFlag==='✓')return 'Conforme (sans péremption)';
  if(item.expiry)return 'Conforme';return 'Date absente'
 }
+function entitySummary(items,family,controls=[]){
+ const qty=items.reduce((n,i)=>n+Number(i.actual||0),0),required=family?family.required:items.reduce((n,i)=>n+Number(i.required||0),0);
+ const dated=[...items.filter(i=>Number(i.actual)>0),...controls].map(i=>i.expiry).filter(Boolean).sort();
+ const expiry=dated[0]||null,ds=dateStatus({expiry,sourceFlag:null});
+ let status;
+ if(items.some(i=>i.nonOperational))status='Non opérationnel';
+ else if(ds==='Périmé')status=ds;
+ else if(qty<required)status='Manquant / quantité insuffisante';
+ else status=ds;
+ return {qty,required,expiry,status};
+}
 function itemStatus(i){if(i.nonOperational)return 'Non opérationnel';const ds=dateStatus(i);if(ds==='Périmé')return ds;if(i.actual<i.required)return 'Manquant / quantité insuffisante';return ds}
 function badgeClass(s){if(s==='Conforme'||s==='Conforme (sans péremption)')return 'good';if(s==='Date courte'||s==='À contrôler (sans péremption)')return 'warn';if(s==='Non opérationnel'||s==='Périmé'||s==='Manquant / quantité insuffisante'||s==='À remplacer (sans péremption)'||s==='Date absente')return 'bad';return 'info'}
 function ambulanceNames(){return [...new Set(state.items.map(i=>i.vehicle.split(' - ')[0]))].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true}))}
