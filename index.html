@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101923"><meta name="description" content="Gestion locale du matériel des ambulances, contrôles, transferts et sauvegardes.">
-  <link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="style.css?v=13">
+  <link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="style.css">
   <title>Inventaire Ambulance</title>
 </head>
 <body>
@@ -21,16 +21,16 @@
       <div class="section-head"><div><div class="eyebrow">PAR VÉHICULE ET COMPARTIMENT</div><h2>Matériel</h2></div><button class="primary" id="addItemBtn">＋ Ajouter</button></div>
       <div class="filters">
         <label>Ambulance<select id="vehicleFilter"></select></label>
-        <label>Emplacement<select id="zoneFilter"></select></label>
+        <label>Zone<select id="zoneFilter"></select></label>
         <label class="search-label">Recherche<input id="searchInput" type="search" placeholder="Nom du matériel…"></label>
       </div>
-      <div class="hint">Choisis une ambulance, puis éventuellement Cellule (C) ou Sac de secours (SS). Sans aucun filtre, tous les matériels sont regroupés avec les ambulances où ils sont présents.</div>
+      <div class="hint">Le matériel non opérationnel reste comptabilisé dans la quantité présente. Les variantes sont regroupées sous leur matériel principal.</div>
       <div id="inventoryList"></div>
     </section>
     <section id="magasin" class="panel">
       <div class="section-head"><div><div class="eyebrow">VUE GLOBALE DU PARC</div><h2>Magasin</h2></div></div>
       <label class="magasin-search">Rechercher un matériel<input id="magasinSearch" type="search" placeholder="Nom du matériel…"></label>
-      <div class="hint">Stock du Magasin classé par emplacement, selon la feuille 3 du fichier source. Les quantités et dates affichées sont celles du tableau.</div>
+      <div class="hint">Liste unique de tous les matériels présents dans les ambulances. Les quantités sont calculées depuis l’inventaire : le Magasin ne crée aucun stock supplémentaire.</div>
       <div id="magasinList"></div>
     </section>
     <section id="alerts" class="panel">
@@ -62,7 +62,7 @@
       <input type="hidden" id="editId">
       <label>Désignation<input id="itemName" required></label>
       <div class="form-row"><label>Ambulance / zone<select id="itemVehicle" required></select></label><label>Catégorie<input id="itemCategory" placeholder="Ex. : Oxygène"></label></div>
-      <div class="form-row"><label>Quantité requise<input id="itemRequired" type="number" min="0" step="1" value="0"></label><label>Quantité présente<input id="itemActual" type="number" min="0" step="1" value="0"></label></div>
+      <div class="form-row"><label>Quantité ARS<input id="itemRequired" type="number" min="0" step="1" value="0"></label><label>Quantité réelle<input id="itemActual" type="number" min="0" step="1" value="0"></label></div>
       <label>Date de péremption<input id="itemExpiry" type="date"></label>
       <label>Emplacement<input id="itemLocation" placeholder="Emplacement librement modifiable"></label>
       <label class="checkline"><input id="itemNonOp" type="checkbox"> Matériel présent mais <strong>non opérationnel</strong></label>
@@ -74,7 +74,7 @@
   <dialog id="transferDialog">
     <form id="transferFormModal" class="dialog-form">
       <div class="dialog-head"><div><div class="eyebrow">MOUVEMENT DE STOCK</div><h2>Transférer le matériel</h2></div><button type="button" class="icon-btn" id="closeTransferBtn" aria-label="Fermer">×</button></div>
-      <input type="hidden" id="transferSourceId"><input type="hidden" id="transferSourceType" value="ambulance">
+      <input type="hidden" id="transferSourceId">
       <div id="transferMaterialLabel" class="hint"></div>
       <div class="form-row"><label>Quantité<input id="transferQtyModal" type="number" min="1" step="1" value="1" required></label><label>Ambulance d’arrivée<select id="transferDestVehicle" required></select></label></div>
       <label>Zone d’arrivée<select id="transferDestZone" required></select></label>
@@ -83,5 +83,5 @@
     </form>
   </dialog>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=11"></script>
+  <script src="app.js"></script>
 </body></html>

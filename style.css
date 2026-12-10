@@ -25,8 +25,3 @@ button{cursor:pointer}
  .history-route{align-items:stretch;flex-direction:column}
  .history-route>b{transform:rotate(90deg);align-self:center}
 }
-
-.magasin-location{margin-bottom:16px}.magasin-card .location-line{align-items:center;flex-wrap:wrap}.magasin-card .location-line span{flex:1 1 190px;min-width:0}.magasin-card .location-line .small-btn{flex:0 0 auto}
-.family-section{margin:0 0 8px}.family-section>.group-title{cursor:pointer;list-style:none;gap:12px}.family-section>.group-title::-webkit-details-marker{display:none}.family-section>.group-title:after{content:'⌄';color:var(--muted);font-size:1rem}.family-section:not([open])>.group-title:after{content:'›'}.family-section:not([open])>.group-title{border-bottom:1px solid var(--line)}
-
-#validateVehicleBtn{align-self:end;min-height:42px}#validateVehicleBtn:disabled{opacity:.45;cursor:not-allowed}
