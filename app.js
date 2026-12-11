@@ -98,15 +98,18 @@ function makeEntities(items){
  }
  return entities;
 }
+function btns(i){return `<div class="item-actions"><button class="small-btn" data-edit="${esc(i.id)}">Modifier</button><button class="small-btn" data-transfer="${esc(i.id)}">Transférer</button></div>`}
+function itemMeta(i,opts={}){return `Réel <b>${Number(i.actual)||0}</b>${i.required?' / ARS '+i.required:''}${i.expiry?' · '+dateFR(i.expiry):(i.expiryRaw?' · '+esc(i.expiryRaw):'')}${i.nonOperational?' · Non opérationnel':''}${i.location&&!opts.noLoc?' · '+esc(i.location):''}`}
 function itemLine(i,label,opts={}){
- const s=itemStatus(i);
- return `<div class="variant-row"><div class="variant-info">${label===false?'':`<strong>${esc(label||i.name)}</strong>`}<span>Réel : <b>${Number(i.actual)||0}</b>${i.required?' / ARS : '+i.required:''}${i.expiry?' · Péremption : '+dateFR(i.expiry):(i.expiryRaw?' · Date saisie : '+esc(i.expiryRaw):' · Sans date') }${i.nonOperational?' · Non opérationnel':''}${i.location&&!opts.noLoc?' · '+esc(i.location):''}</span>${i.defect?`<span class="defect-text">Défaut : ${esc(i.defect)}</span>`:''}</div><div class="item-actions"><button class="small-btn" data-edit="${esc(i.id)}">Modifier</button><button class="small-btn" data-transfer="${esc(i.id)}">Transférer</button></div></div>`;
+ return `<div class="variant-row">${btns(i)}<div class="variant-info">${label===false?'':`<strong>${esc(label||i.name)}</strong>`}<span>${itemMeta(i,opts)}</span>${i.defect?`<span class="defect-text">Défaut : ${esc(i.defect)}</span>`:''}</div></div>`;
 }
 function entityCard(e){
- const s=entitySummary(e.items,e.family,e.controlItems||[]),title=e.family?.name||e.items[0].name;
- const details=e.family?e.family.variants.map(v=>{const rows=e.items.filter(i=>variantName(i,e.family)===v);return rows.length?rows.map(i=>itemLine(i,v)).join(''):`<div class="variant-row"><div class="variant-info"><strong>${esc(v)}</strong><span>Qté : <b>0</b> · Aucun stock enregistré</span></div></div>`}).join('')+(e.items.some(i=>!variantName(i,e.family))?e.items.filter(i=>!variantName(i,e.family)).map(i=>itemLine(i,'Variante non renseignée')).join(''):''):(e.items.length>1?e.items.map((i,k)=>itemLine(i,i.location||('Ligne '+(k+1)),{noLoc:true})).join(''):itemLine(e.items[0],false));
- const extra=e.family?`<details class="variant-details"><summary>Voir les variantes (${e.items.length})</summary>${details}</details>`:(e.items.length>1?`<details class="variant-details"><summary>Voir les lignes (${e.items.length})</summary>${details}</details>`:'');
- return `<article class="item-card"><div class="item-top"><div class="entity-main"><div class="item-name">${esc(title)}</div><div class="item-meta">Présent : <span class="qty">${s.qty}</span>${e.family?` / ${s.required} ${esc(e.family.unit)} requis pour le contrôle ARS`:s.required?` / ${s.required} requis`:''} <br>${s.expiry?'Prochaine péremption : '+dateFR(s.expiry):'Sans date de péremption renseignée'}</div><span class="pill ${badgeClass(s.status)}">${esc(s.status)}</span></div></div>${extra||details}</article>`;
+ const s=entitySummary(e.items,e.family,e.controlItems||[]),title=e.family?.name||e.items[0].name,pill=`<span class="pill ${badgeClass(s.status)}">${esc(s.status)}</span>`;
+ if(!e.family&&e.items.length===1){const i=e.items[0];
+  return `<article class="item-card single">${btns(i)}<div class="entity-main"><div class="item-name">${esc(title)} ${pill}</div><div class="item-meta">${itemMeta(i)}</div>${i.defect?`<div class="item-meta defect-text">Défaut : ${esc(i.defect)}</div>`:''}</div></article>`}
+ const details=e.family?e.family.variants.map(v=>{const rows=e.items.filter(i=>variantName(i,e.family)===v);return rows.length?rows.map(i=>itemLine(i,v)).join(''):`<div class="variant-row"><div class="variant-info"><strong>${esc(v)}</strong><span>Réel 0 · aucun stock</span></div></div>`}).join('')+e.items.filter(i=>!variantName(i,e.family)).map(i=>itemLine(i,'Variante non renseignée')).join(''):e.items.map((i,k)=>itemLine(i,i.location||('Ligne '+(k+1)),{noLoc:true})).join('');
+ const meta=`Réel <b>${s.qty}</b>${s.required?' / ARS '+s.required:''}${s.expiry?' · '+dateFR(s.expiry):''}`;
+ return `<article class="item-card"><details class="variant-details"><summary><span class="item-name">${esc(title)} ${pill}</span><span class="item-meta">${meta} · ${e.family?e.items.length+' variantes':e.items.length+' lignes'}</span></summary>${details}</details></article>`;
 }
 const ZONE_NAMES={C:'Cellule (C)',SS:'Sacs de secours (SS)','SS/C':'Sacs de secours / Cellule',T:'Tiroirs (T)'};
 const ZONE_ORDER=['C','SS','SS/C','T'];
