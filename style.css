@@ -25,3 +25,12 @@ button{cursor:pointer}
  .history-route{align-items:stretch;flex-direction:column}
  .history-route>b{transform:rotate(90deg);align-self:center}
 }
+
+.zone-title{border-bottom:1px solid var(--line);margin-top:10px}
+.cat-group{margin:6px 0}
+.cat-group>summary{display:flex;justify-content:space-between;align-items:center;cursor:pointer;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:11px 13px;font-weight:800;font-size:.9rem;list-style:none}
+.cat-group>summary::-webkit-details-marker{display:none}
+.cat-group>summary::before{content:'▸';color:var(--accent);margin-right:8px;transition:transform .15s}
+.cat-group[open]>summary::before{transform:rotate(90deg)}
+.cat-group>summary span:first-child{flex:1}
+.cat-group>summary span:last-child{color:var(--muted);font-size:.78rem}

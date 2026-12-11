@@ -85,36 +85,54 @@ function makeEntities(items){
   if(used.has(item.id))continue;
   const info=familyInfo(item);
   if(info){
-   const baseVehicle=item.vehicle.split(' - ')[0];const group=items.filter(x=>x.vehicle.split(' - ')[0]===baseVehicle&&familyInfo(x)?.family.kind===info.family.kind);
+   const baseVehicle=item.vehicle;const group=items.filter(x=>x.vehicle===baseVehicle&&familyInfo(x)?.family.kind===info.family.kind);
    const variants=group.filter(x=>!familyInfo(x).control),controls=group.filter(x=>familyInfo(x).control);
    const stockRows=variants.length?variants:controls;
    group.forEach(x=>used.add(x.id));
    if(stockRows.length)entities.push({family:info.family,items:stockRows,controlItems:controls,vehicle:baseVehicle,category:item.category});
    continue;
   }
-  const nk=x=>norm(x.name).replace(/[^a-z0-9]+/g,' ').trim(),bv=item.vehicle.split(' - ')[0];
-  const same=sorted.filter(x=>!used.has(x.id)&&!familyInfo(x)&&x.vehicle.split(' - ')[0]===bv&&x.category===item.category&&nk(x)===nk(item));
+  const nk=x=>norm(x.name).replace(/[^a-z0-9]+/g,' ').trim(),bv=item.vehicle;
+  const same=sorted.filter(x=>!used.has(x.id)&&!familyInfo(x)&&x.vehicle===bv&&x.category===item.category&&nk(x)===nk(item));
   same.forEach(x=>used.add(x.id));entities.push({items:same,vehicle:bv,category:item.category});
  }
  return entities;
 }
-function itemLine(i,label){
+function itemLine(i,label,opts={}){
  const s=itemStatus(i);
- return `<div class="variant-row"><div class="variant-info"><strong>${esc(label||i.name)}</strong><span>Réel : <b>${Number(i.actual)||0}</b>${i.required?' / ARS : '+i.required:''}${i.expiry?' · Péremption : '+dateFR(i.expiry):(i.expiryRaw?' · Date saisie : '+esc(i.expiryRaw):' · Sans date') }${i.nonOperational?' · Non opérationnel':''}${i.vehicle.includes(' - ')?' · '+esc(i.vehicle.split(' - ').slice(1).join(' - ')):''}${i.location?' · '+esc(i.location):''}</span>${i.defect?`<span class="defect-text">Défaut : ${esc(i.defect)}</span>`:''}</div><div class="item-actions"><button class="small-btn" data-edit="${esc(i.id)}">Modifier</button><button class="small-btn" data-transfer="${esc(i.id)}">Transférer</button></div></div>`;
+ return `<div class="variant-row"><div class="variant-info">${label===false?'':`<strong>${esc(label||i.name)}</strong>`}<span>Réel : <b>${Number(i.actual)||0}</b>${i.required?' / ARS : '+i.required:''}${i.expiry?' · Péremption : '+dateFR(i.expiry):(i.expiryRaw?' · Date saisie : '+esc(i.expiryRaw):' · Sans date') }${i.nonOperational?' · Non opérationnel':''}${i.location&&!opts.noLoc?' · '+esc(i.location):''}</span>${i.defect?`<span class="defect-text">Défaut : ${esc(i.defect)}</span>`:''}</div><div class="item-actions"><button class="small-btn" data-edit="${esc(i.id)}">Modifier</button><button class="small-btn" data-transfer="${esc(i.id)}">Transférer</button></div></div>`;
 }
 function entityCard(e){
  const s=entitySummary(e.items,e.family,e.controlItems||[]),title=e.family?.name||e.items[0].name;
- const details=e.family?e.family.variants.map(v=>{const rows=e.items.filter(i=>variantName(i,e.family)===v);return rows.length?rows.map(i=>itemLine(i,v)).join(''):`<div class="variant-row"><div class="variant-info"><strong>${esc(v)}</strong><span>Qté : <b>0</b> · Aucun stock enregistré</span></div></div>`}).join('')+(e.items.some(i=>!variantName(i,e.family))?e.items.filter(i=>!variantName(i,e.family)).map(i=>itemLine(i,'Variante non renseignée')).join(''):''):(e.items.length>1?e.items.map(i=>itemLine(i)).join(''):itemLine(e.items[0]));
- const extra=e.family?`<details class="variant-details"><summary>Voir les variantes (${e.items.length})</summary>${details}</details>`:(e.items.length>1?`<details class="variant-details"><summary>Voir les emplacements (${e.items.length})</summary>${details}</details>`:'');
- return `<article class="item-card"><div class="item-top"><div class="entity-main"><div class="item-name">${esc(title)}</div><div class="item-meta">Présent : <span class="qty">${s.qty}</span>${e.family?` / ${s.required} ${esc(e.family.unit)} requis pour le contrôle ARS`:s.required?` / ${s.required} requis`:''} · ${esc(e.vehicle)}<br>${s.expiry?'Prochaine péremption : '+dateFR(s.expiry):'Sans date de péremption renseignée'}</div><span class="pill ${badgeClass(s.status)}">${esc(s.status)}</span></div></div>${extra||details}</article>`;
+ const details=e.family?e.family.variants.map(v=>{const rows=e.items.filter(i=>variantName(i,e.family)===v);return rows.length?rows.map(i=>itemLine(i,v)).join(''):`<div class="variant-row"><div class="variant-info"><strong>${esc(v)}</strong><span>Qté : <b>0</b> · Aucun stock enregistré</span></div></div>`}).join('')+(e.items.some(i=>!variantName(i,e.family))?e.items.filter(i=>!variantName(i,e.family)).map(i=>itemLine(i,'Variante non renseignée')).join(''):''):(e.items.length>1?e.items.map((i,k)=>itemLine(i,i.location||('Ligne '+(k+1)),{noLoc:true})).join(''):itemLine(e.items[0],false));
+ const extra=e.family?`<details class="variant-details"><summary>Voir les variantes (${e.items.length})</summary>${details}</details>`:(e.items.length>1?`<details class="variant-details"><summary>Voir les lignes (${e.items.length})</summary>${details}</details>`:'');
+ return `<article class="item-card"><div class="item-top"><div class="entity-main"><div class="item-name">${esc(title)}</div><div class="item-meta">Présent : <span class="qty">${s.qty}</span>${e.family?` / ${s.required} ${esc(e.family.unit)} requis pour le contrôle ARS`:s.required?` / ${s.required} requis`:''} <br>${s.expiry?'Prochaine péremption : '+dateFR(s.expiry):'Sans date de péremption renseignée'}</div><span class="pill ${badgeClass(s.status)}">${esc(s.status)}</span></div></div>${extra||details}</article>`;
 }
+const ZONE_NAMES={C:'Cellule (C)',SS:'Sacs de secours (SS)','SS/C':'Sacs de secours / Cellule',T:'Tiroirs (T)'};
+const ZONE_ORDER=['C','SS','SS/C','T'];
+const CAT_ORDER={C:['Kit','Ventilation et aspiration','Oxygène','Protection et Hygiène','Immobilisation et sécurisation','Mobilisation','Appareil','Évacuation et Élimination'],SS:['Ventilation et aspiration','Canule de guedel','Oxygène','Protection et Hygiène','Hémorragies et plaies','Immobilisation','Accouchement','Appareil']};
+const openCats=new Map();
+const zoneCode=v=>v.includes(' - ')?v.split(' - ').slice(1).join(' - ').trim():'';
+function catRank(zc,c){const k=(CAT_ORDER[zc==='SS/C'?'SS':zc]||[]).indexOf(c);if(k>=0)return k;if(/^Tiroir \d/.test(c))return 50+parseInt(c.slice(7));return c==='Autres'?99:90}
 function renderInventory(){
  const veh=$('#vehicleFilter').value||'Tous',zone=$('#zoneFilter').value||'Toutes',q=$('#searchInput').value.trim().toLocaleLowerCase('fr');
  const filtered=state.items.filter(i=>(veh==='Tous'||i.vehicle.startsWith(veh+' - '))&&(zone==='Toutes'||i.vehicle===zone)&&(!q||(i.name+' '+i.category+' '+i.location+' '+i.vehicle).toLocaleLowerCase('fr').includes(q)));
- const entities=makeEntities(filtered),groups=new Map();
- for(const e of entities){const k=e.vehicle+'||'+e.category;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(e)}
- let html='';for(const [k,items] of groups){const [v,c]=k.split('||');html+=`<div class="group-title"><span>${esc(v)} · ${esc(c)}</span><span>${items.length} matériel(s)</span></div>${items.map(entityCard).join('')}`}
- $('#inventoryList').innerHTML=html||'<div class="empty">Aucun matériel ne correspond à ces filtres.</div>';bindItemActions($('#inventoryList'));
+ const cmp=(a,b)=>a.localeCompare(b,'fr',{numeric:true});
+ const entities=makeEntities(filtered).sort((a,b)=>{const za=zoneCode(a.vehicle),zb=zoneCode(b.vehicle);return cmp(a.vehicle.split(' - ')[0],b.vehicle.split(' - ')[0])||ZONE_ORDER.indexOf(za)-ZONE_ORDER.indexOf(zb)||catRank(za,a.category)-catRank(zb,b.category)||cmp(a.category,b.category)||cmp(a.family?.name||a.items[0].name,b.family?.name||b.items[0].name)});
+ const zones=new Map();
+ for(const e of entities){if(!zones.has(e.vehicle))zones.set(e.vehicle,new Map());const cats=zones.get(e.vehicle);if(!cats.has(e.category))cats.set(e.category,[]);cats.get(e.category).push(e)}
+ let html='';
+ for(const [zv,cats] of zones){
+  const [base]=zv.split(' - '),zc=zoneCode(zv),total=[...cats.values()].reduce((n,l)=>n+l.length,0);
+  html+=`<div class="group-title zone-title"><span>${esc(base)} · ${esc(ZONE_NAMES[zc]||zc)}</span><span>${total} matériel(s)</span></div>`;
+  for(const [c,list] of cats){
+   const key=zv+'||'+c,open=openCats.has(key)?openCats.get(key):(veh!=='Tous'||q!=='');
+   html+=`<details class="cat-group" data-key="${esc(key)}"${open?' open':''}><summary><span>${esc(c)}</span><span>${list.length}</span></summary>${list.map(entityCard).join('')}</details>`;
+  }
+ }
+ $('#inventoryList').innerHTML=html||'<div class="empty">Aucun matériel ne correspond à ces filtres.</div>';
+ $('#inventoryList').querySelectorAll('details.cat-group').forEach(d=>d.addEventListener('toggle',()=>openCats.set(d.dataset.key,d.open)));
+ bindItemActions($('#inventoryList'));
 }
 function alertCard(i,tag){return `<article class="alert-card"><div class="item-top"><div><div class="item-name">${esc(displayItemName(i))}</div><div class="item-meta">${esc(i.vehicle)} · ${esc(i.location||'Emplacement non renseigné')}<br>Présent : ${i.actual} / ${i.required} requis ${i.expiry?'· Péremption : '+dateFR(i.expiry):''}</div>${i.defect?`<div class="item-meta">Défaut : ${esc(i.defect)}</div>`:''}</div><button class="small-btn" data-edit="${esc(i.id)}">Ouvrir</button></div><span class="pill ${badgeClass(tag)}">${esc(tag)}</span></article>`}
 function renderAlerts(){
