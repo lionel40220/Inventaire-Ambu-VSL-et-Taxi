@@ -59,9 +59,14 @@
     <div class="dialog-form">
       <div class="dialog-head"><div><div class="eyebrow">RÉGLAGES</div><h2>Catégories et sauvegarde</h2></div><button type="button" class="icon-btn" id="closeSettingsBtn" aria-label="Fermer">×</button></div>
       <div class="form-card">
-        <h3>Catégories</h3><p class="muted">Ces catégories sont proposées quand vous ajoutez ou modifiez un matériel. Supprimer une catégorie déplace son matériel dans « Autres ».</p>
+        <h3>Catégories de l’inventaire</h3><p class="muted">Ces catégories sont proposées quand vous ajoutez ou modifiez un matériel. Supprimer une catégorie déplace son matériel dans « Autres ».</p>
         <div id="catList"></div>
         <div class="cat-add"><input id="newCatInput" placeholder="Nouvelle catégorie"><button type="button" class="primary" id="addCatBtn">Ajouter</button></div>
+      </div>
+      <div class="form-card">
+        <h3>Catégories du magasin</h3><p class="muted">Ce sont les groupes de la rubrique Magasin (armoires, étagères…). Supprimer une catégorie déplace son matériel dans « Autres ».</p>
+        <div id="magCatList"></div>
+        <div class="cat-add"><input id="newMagCatInput" placeholder="Nouvelle catégorie du magasin"><button type="button" class="primary" id="addMagCatBtn">Ajouter</button></div>
       </div>
 <div class="form-card">
         <h3>Exporter une sauvegarde</h3><p class="muted">Enregistre l'inventaire, les signalements et l'historique des transferts dans un fichier JSON sur ton appareil.</p>
@@ -80,7 +85,7 @@
       <div class="dialog-head"><div><div class="eyebrow">STOCK DU MAGASIN</div><h2 id="magTitle">Matériel du magasin</h2></div><button type="button" class="icon-btn" id="magClose" aria-label="Fermer">×</button></div>
       <input type="hidden" id="magId">
       <label>Désignation<input id="magName"></label>
-      <label>Emplacement<select id="magPlace"></select></label>
+      <label>Catégorie<select id="magPlace"></select></label>
       <div class="form-row"><label>/u<input id="magUnit" type="number" min="0" step="1"></label><label>Quantité<input id="magQty" type="number" min="0" step="1"></label></div>
       <label>Date(s) de péremption<input id="magDate" placeholder="Ex. : 08/29 ou 08/26 + 05/27"></label>
       <label>Remarque<input id="magNote"></label>
@@ -94,7 +99,13 @@
       <div id="transferMaterialLabel" class="hint"></div>
       <div class="form-row"><label>Quantité<input id="transferQtyModal" type="number" min="1" step="1" value="1" required></label><label>Ambulance d’arrivée<select id="transferDestVehicle" required></select></label></div>
       <label>Zone d’arrivée<select id="transferDestZone" required></select></label>
-      <label>Emplacement d’arrivée<input id="transferDestLocation" placeholder="Ex. : Tiroir haut côté brancard"></label>
+      <label>Ligne de destination<select id="transferDestLine"></select></label>
+      <label id="transferMergeRow">Si le matériel existe déjà<select id="transferMerge"><option value="merge">Ajouter à la ligne existante</option><option value="separate">Créer une ligne séparée (dates différentes)</option></select></label>
+      <label id="transferCatRow">Catégorie de la nouvelle ligne<select id="transferCategory"></select></label>
+      <label id="transferLocRow">Emplacement d’arrivée<input id="transferDestLocation" placeholder="Ex. : Tiroir haut côté brancard"></label>
+      <label class="checkline"><input type="checkbox" id="transferDateChanged"> La date de péremption change</label>
+      <label id="transferNewDateRow">Nouvelle date de péremption<input id="transferNewDate" type="date"></label>
+      <div id="transferInfo" class="hint"></div>
       <div class="dialog-actions"><span></span><button type="button" class="secondary" id="cancelTransferBtn">Annuler</button><button class="primary" type="submit">Confirmer le transfert</button></div>
     </form>
   </dialog>
