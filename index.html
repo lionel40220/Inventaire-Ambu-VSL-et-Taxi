@@ -52,7 +52,7 @@
       <label>Emplacement<input id="itemLocation" placeholder="Emplacement librement modifiable"></label>
       <label class="checkline"><input id="itemNonOp" type="checkbox"> Matériel présent mais <strong>non opérationnel</strong></label>
       <label>Description du défaut<textarea id="itemDefect" rows="2" placeholder="Décrire le problème constaté"></textarea></label>
-      <label>Date du signalement<input id="itemReported" type="date"></label>
+      <input id="itemReported" type="hidden"><div class="hint" id="reportedInfo">La date du signalement est enregistrée automatiquement.</div>
       <div class="dialog-actions"><button type="button" class="danger-outline" id="deleteItemBtn">Supprimer</button><span></span><button type="button" class="secondary" id="cancelItemBtn">Annuler</button><button class="primary" id="saveItemBtn" value="save">Enregistrer</button></div>
     </form>
   </dialog>
