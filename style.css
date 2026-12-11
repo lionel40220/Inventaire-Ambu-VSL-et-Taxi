@@ -53,3 +53,6 @@ button{cursor:pointer}
 .variant-row .item-actions{flex-direction:column;width:auto!important}
 .variant-row .item-actions button{flex:0 0 auto!important}
 .variant-info{flex:1}
+
+/* boutons à droite */
+.item-card.single .item-actions,.variant-row .item-actions{order:2}
