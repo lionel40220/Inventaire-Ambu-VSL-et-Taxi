@@ -19127,5 +19127,1006 @@
 "reportedAt": "",
 "source": "Ambulance!B1351"
 }
+],
+"magasin": [
+{
+"name": "Rasoirs",
+"place": "Armoire 1",
+"unit": 1,
+"qty": 4,
+"expiry": null,
+"expiryRaw": "",
+"note": "",
+"id": "mag-1"
+},
+{
+"name": "Elastic net bandage : Corps",
+"place": "Armoire 1",
+"unit": 1,
+"qty": 2,
+"expiry": "2026-02-01",
+"expiryRaw": "02/2026",
+"note": "",
+"id": "mag-2"
+},
+{
+"name": "Elastic net bandage : Tête",
+"place": "Armoire 1",
+"unit": 1,
+"qty": 0,
+"expiry": null,
+"expiryRaw": "",
+"note": "",
+"id": "mag-3"
+},
+{
+"name": "Compresses non tissées",
+"place": "Armoire 1",
+"unit": 100,
+"qty": 1,
+"expiry": "2029-08-01",
+"expiryRaw": "08/29",
+"note": "",
+"id": "mag-4"
+},
+{
+"name": "Compresses de gaze",
+"place": "Armoire 1",
+"unit": 40,
+"qty": 4,
+"expiry": "2029-11-01",
+"expiryRaw": "11/29",
+"note": "",
+"id": "mag-5"
+},
+{
+"name": "Sparadrap",
+"place": "Armoire 1",
+"unit": 1,
+"qty": 13,
+"expiry": "2024-11-18",
+"expiryRaw": "11/2024",
+"note": "",
+"id": "mag-6"
+},
+{
+"name": "Chlorexidine",
+"place": "Armoire 1",
+"unit": 10,
+"qty": 110,
+"expiry": "2027-12-01",
+"expiryRaw": "12/27",
+"note": "",
+"id": "mag-7"
+},
+{
+"name": "Bande de crêpe 4mx5cm",
+"place": "Armoire 1",
+"unit": 4,
+"qty": 60,
+"expiry": "2026-08-01",
+"expiryRaw": "08/26+05/27+29/04/30",
+"note": "",
+"id": "mag-8"
+},
+{
+"name": "Bande de crêpe 4mx10cm",
+"place": "Armoire 1",
+"unit": 4,
+"qty": 21,
+"expiry": "2030-03-29",
+"expiryRaw": "03/2030",
+"note": "",
+"id": "mag-9"
+},
+{
+"name": "Bande extensible 4mx5cm",
+"place": "Armoire 1",
+"unit": 4,
+"qty": 26,
+"expiry": "2027-06-01",
+"expiryRaw": "06/27",
+"note": "",
+"id": "mag-10"
+},
+{
+"name": "Bande extensible 4x10cm",
+"place": "Armoire 1",
+"unit": 4,
+"qty": 5,
+"expiry": "2028-10-01",
+"expiryRaw": "10/28",
+"note": "",
+"id": "mag-11"
+},
+{
+"name": "Clamp",
+"place": "Armoire 1",
+"unit": 2,
+"qty": 6,
+"expiry": "2030-01-01",
+"expiryRaw": "01/30",
+"note": "",
+"id": "mag-12"
+},
+{
+"name": "Écharpe 96x96x136",
+"place": "Armoire 1",
+"unit": 2,
+"qty": 6,
+"expiry": null,
+"expiryRaw": "",
+"note": "",
+"id": "mag-13"
+},
+{
+"name": "Thermosept (+protège)",
+"place": "Armoire 1",
+"unit": 10,
+"qty": 1000,
+"expiry": "2027-10-04",
+"expiryRaw": "10/2027",
+"note": "",
+"id": "mag-14"
+},
+{
+"name": "Canules de guedel : Size 1",
+"place": "Armoire 1",
+"unit": 2,
+"qty": 2,
+"expiry": "2029-07-31",
+"expiryRaw": "07/2029",
+"note": "",
+"id": "mag-15"
+},
+{
+"name": "Canules de guedel : Size 2",
+"place": "Armoire 1",
+"unit": 2,
+"qty": 0,
+"expiry": null,
+"expiryRaw": "",
+"note": "",
+"id": "mag-16"
+},
+{
+"name": "Canules de guedel : Size 3",
+"place": "Armoire 1",
+"unit": 2,
+"qty": 3,
+"expiry": "2029-11-30",
+"expiryRaw": "11/2029",
+"note": "",
+"id": "mag-17"
+},
+{
+"name": "Canules de guedel : Size 4",
+"place": "Armoire 1",
+"unit": 2,
+"qty": 5,
+"expiry": "2029-10-30",
+"expiryRaw": "10/2029",
+"note": "",
+"id": "mag-18"
+},
+{
+"name": "Canules de guedel : Size 5",
+"place": "Armoire 1",
+"unit": 2,
+"qty": 5,
+"expiry": "2029-07-31",
+"expiryRaw": "07/2029",
+"note": "",
+"id": "mag-19"
+},
+{
+"name": "Pansement absorb. 20x40cm",
+"place": "Armoire 1",
+"unit": 4,
+"qty": 20,
+"expiry": "2029-08-01",
+"expiryRaw": "08/29",
+"note": "",
+"id": "mag-20"
+},
+{
+"name": "Champ de soins 75x90cm",
+"place": "Armoire 1",
+"unit": 1,
+"qty": 1,
+"expiry": "2029-03-01",
+"expiryRaw": "03/29",
+"note": "",
+"id": "mag-21"
+},
+{
+"name": "Champ de table 150x200",
+"place": "Armoire 1",
+"unit": 1,
+"qty": 6,
+"expiry": "2028-03-01",
+"expiryRaw": "03/2028",
+"note": "",
+"id": "mag-22"
+},
+{
+"name": "25 sacs poubelles (DASRI) 15L",
+"place": "Armoire 1",
+"unit": 1,
+"qty": 1,
+"expiry": null,
+"expiryRaw": "",
+"note": "",
+"id": "mag-23"
+},
+{
+"name": "15 sacs poubelles 10L",
+"place": "Armoire 1",
+"unit": 1,
+"qty": 5,
+"expiry": null,
+"expiryRaw": "",
+"note": "",
+"id": "mag-24"
+},
+{
+"name": "Couverture de survie",
+"place": "Armoire 1",
+"unit": 1,
+"qty": 3,
+"expiry": "2029-04-01",
+"expiryRaw": "01/04/2029+?",
+"note": "",
+"id": "mag-25"
+},
+{
+"name": "Ciseaux à bout rond",
+"place": "Au niveau des portes",
+"unit": 1,
+"qty": 1,
+"expiry": "2020-03-01",
+"expiryRaw": "03/2020",
+"note": "",
+"id": "mag-26"
+},
+{
+"name": "Ciseaux",
+"place": "Au niveau des portes",
+"unit": 1,
+"qty": 5,
+"expiry": null,
+"expiryRaw": "",
+"note": "",
+"id": "mag-27"
+},
+{
+"name": "Saturometre",
+"place": "Au niveau des portes",
+"unit": 1,
+"qty": 1,
+"expiry": null,
+"expiryRaw": "",
+"note": "",
+"id": "mag-28"
+},
+{
+"name": "Thermomètre",
+"place": "Au niveau des portes",
+"unit": 1,
+"qty": 1,
+"expiry": null,
+"expiryRaw": "",
+"note": "",
+"id": "mag-29"
+},
+{
+"name": "Masque 50 pieces",
+"place": "Armoire 2",
+"unit": 2,
+"qty": 23,
+"expiry": "2027-07-15",
+"expiryRaw": "07/2027",
+"note": "",
+"id": "mag-30"
+},
+{
+"name": "Gel hydroalcoolique",
+"place": "Armoire 2",
+"unit": 1,
+"qty": 2,
+"expiry": null,
+"expiryRaw": "",
+"note": "",
+"id": "mag-31"
+},
+{
+"name": "Masque Abena 50 pieces",
+"place": "Armoire 2",
+"unit": 1,
+"qty": 1,
+"expiry": "2029-02-01",
+"expiryRaw": "02/29",
+"note": "",
+"id": "mag-32"
+},
+{
+"name": "Ffp2 50 pieces",
+"place": "Armoire 2",
+"unit": 1,
+"qty": 1,
+"expiry": "2027-05-01",
+"expiryRaw": "05/27",
+"note": "",
+"id": "mag-33"
+},
+{
+"name": "Gants S",
+"place": "Armoire 2",
+"unit": 1,
+"qty": 5,
+"expiry": "2024-04-01",
+"expiryRaw": "04/24",
+"note": "",
+"id": "mag-34"
+},
+{
+"name": "Gants M",
+"place": "Armoire 2",
+"unit": 1,
+"qty": 5,
+"expiry": "2030-02-01",
+"expiryRaw": "02/30",
+"note": "",
+"id": "mag-35"
+},
+{
+"name": "Gants L",
+"place": "Armoire 2",
+"unit": 1,
+"qty": 4,
+"expiry": "2030-03-01",
+"expiryRaw": "03/30",
+"note": "",
+"id": "mag-36"
+},
+{
+"name": "Gants XL",
+"place": "Armoire 2",
+"unit": 1,
+"qty": 1,
+"expiry": "2030-01-01",
+"expiryRaw": "01/30",
+"note": "",
+"id": "mag-37"
+},
+{
+"name": "Gants d'intervention chirurgicale",
+"place": "Armoire 2",
+"unit": 2,
+"qty": 6,
+"expiry": "2028-03-01",
+"expiryRaw": "03/28",
+"note": "",
+"id": "mag-38"
+},
+{
+"name": "Molicare alèse 30 PCS",
+"place": "Armoire 2",
+"unit": 4,
+"qty": 23,
+"expiry": "2026-09-01",
+"expiryRaw": "09/2026",
+"note": "",
+"id": "mag-39"
+},
+{
+"name": "One touch (app. de mesure)",
+"place": "Armoire 2",
+"unit": 1,
+"qty": 5,
+"expiry": null,
+"expiryRaw": "",
+"note": "",
+"id": "mag-40"
+},
+{
+"name": "Lancette",
+"place": "Armoire 2",
+"unit": 1,
+"qty": 2,
+"expiry": "2019-12-01",
+"expiryRaw": "12/19+01/21+05/21+ 11/22",
+"note": "",
+"id": "mag-41"
+},
+{
+"name": "Haricots",
+"place": "Armoire 2",
+"unit": 5,
+"qty": 5,
+"expiry": null,
+"expiryRaw": "",
+"note": "",
+"id": "mag-42"
+},
+{
+"name": "Vomipack",
+"place": "Armoire 2",
+"unit": 10,
+"qty": 65,
+"expiry": "2029-11-01",
+"expiryRaw": "07/01/30 + 11/29",
+"note": "",
+"id": "mag-43"
+},
+{
+"name": "Haricots en plastique",
+"place": "Armoire 2",
+"unit": 1,
+"qty": 1,
+"expiry": null,
+"expiryRaw": "",
+"note": "",
+"id": "mag-44"
+},
+{
+"name": "Détergent et désinfectant",
+"place": "Armoire 2",
+"unit": 1,
+"qty": 1,
+"expiry": "2025-03-01",
+"expiryRaw": "03/25",
+"note": "",
+"id": "mag-45"
+},
+{
+"name": "Urinal+Bassin",
+"place": "Armoire 2",
+"unit": 2,
+"qty": 2,
+"expiry": "2029-02-01",
+"expiryRaw": "02/29 + 03/29",
+"note": "",
+"id": "mag-46"
+},
+{
+"name": "Petits et grands sacs poubelles",
+"place": "Armoire 2",
+"unit": 1,
+"qty": 1,
+"expiry": null,
+"expiryRaw": "",
+"note": "",
+"id": "mag-47"
+},
+{
+"name": "Jupe",
+"place": "Armoire 2",
+"unit": 1,
+"qty": 4,
+"expiry": null,
+"expiryRaw": "",
+"note": "",
+"id": "mag-48"
+},
+{
+"name": "Sanytol",
+"place": "Armoire 2",
+"unit": 1,
+"qty": 1,
+"expiry": "2023-02-01",
+"expiryRaw": "02/23",
+"note": "",
+"id": "mag-49"
+},
+{
+"name": "2 Cartons tenues XXL",
+"place": "Étagère 1",
+"unit": 3,
+"qty": 20,
+"expiry": null,
+"expiryRaw": "",
+"note": "",
+"id": "mag-50"
+},
+{
+"name": "Protège sol",
+"place": "Étagère 1",
+"unit": 1,
+"qty": 3,
+"expiry": null,
+"expiryRaw": "",
+"note": "",
+"id": "mag-51"
+},
+{
+"name": "Brûlkit",
+"place": "Étagère 1",
+"unit": 1,
+"qty": 1,
+"expiry": "2027-01-01",
+"expiryRaw": "01/27",
+"note": "",
+"id": "mag-52"
+},
+{
+"name": "Tensiomètre",
+"place": "Étagère 1",
+"unit": 1,
+"qty": 1,
+"expiry": null,
+"expiryRaw": "",
+"note": "",
+"id": "mag-53"
+},
+{
+"name": "Saturometre + protège",
+"place": "Étagère 1",
+"unit": 1,
+"qty": 1,
+"expiry": null,
+"expiryRaw": "",
+"note": "",
+"id": "mag-54"
+},
+{
+"name": "Thermomètre +prtg emb Or.",
+"place": "Étagère 1",
+"unit": 1,
+"qty": 1,
+"expiry": null,
+"expiryRaw": "",
+"note": "",
+"id": "mag-55"
+},
+{
+"name": "One touch (app mesure)",
+"place": "Étagère 1",
+"unit": 1,
+"qty": 1,
+"expiry": null,
+"expiryRaw": "",
+"note": "",
+"id": "mag-56"
+},
+{
+"name": "Digitest 200 pic",
+"place": "Étagère 1",
+"unit": 20,
+"qty": 200,
+"expiry": "2028-10-31",
+"expiryRaw": "10/2028",
+"note": "",
+"id": "mag-57"
+},
+{
+"name": "Pic glucotest 50 pcs",
+"place": "Étagère 1",
+"unit": 20,
+"qty": 50,
+"expiry": "2026-09-22",
+"expiryRaw": "09/2026",
+"note": "",
+"id": "mag-58"
+},
+{
+"name": "Sparadrap",
+"place": "Étagère 1",
+"unit": 1,
+"qty": 1,
+"expiry": null,
+"expiryRaw": "",
+"note": "",
+"id": "mag-59"
+},
+{
+"name": "Humidif à microbulles SALTER LABS",
+"place": "Étagère 1",
+"unit": 1,
+"qty": 1,
+"expiry": null,
+"expiryRaw": "",
+"note": "",
+"id": "mag-60"
+},
+{
+"name": "Verre verseur avec quantité",
+"place": "Étagère 1",
+"unit": 1,
+"qty": 5,
+"expiry": null,
+"expiryRaw": "",
+"note": "",
+"id": "mag-61"
+},
+{
+"name": "Couverc + Poche aspi mucos.",
+"place": "Étagère 1",
+"unit": 1,
+"qty": 10,
+"expiry": "2027-11-01",
+"expiryRaw": "11/2027",
+"note": "",
+"id": "mag-62"
+},
+{
+"name": "Tubulure",
+"place": "Étagère 1",
+"unit": 1,
+"qty": 4,
+"expiry": "2028-07-01",
+"expiryRaw": "07/28+28/01/29",
+"note": "",
+"id": "mag-63"
+},
+{
+"name": "Med stop",
+"place": "Étagère 1",
+"unit": 1,
+"qty": 6,
+"expiry": "2029-07-28",
+"expiryRaw": "07/2029",
+"note": "",
+"id": "mag-64"
+},
+{
+"name": "Aspirateur à mucosités",
+"place": "Étagère 1",
+"unit": 1,
+"qty": 1,
+"expiry": null,
+"expiryRaw": "",
+"note": "",
+"id": "mag-65"
+},
+{
+"name": "Cathéter",
+"place": "Étagère 1",
+"unit": 4,
+"qty": 26,
+"expiry": "2029-08-01",
+"expiryRaw": "08/29",
+"note": "",
+"id": "mag-66"
+},
+{
+"name": "Sonde d'aspiration L50",
+"place": "Étagère 1",
+"unit": 5,
+"qty": 16,
+"expiry": "2029-02-01",
+"expiryRaw": "02/2029",
+"note": "",
+"id": "mag-67"
+},
+{
+"name": "Vert Ø2",
+"place": "Étagère 1",
+"unit": 1,
+"qty": 2,
+"expiry": "2029-07-01",
+"expiryRaw": "07/2029",
+"note": "",
+"id": "mag-68"
+},
+{
+"name": "Rouge Ø2,7",
+"place": "Étagère 1",
+"unit": 1,
+"qty": 6,
+"expiry": "2029-02-01",
+"expiryRaw": "01/02/29 + 06/29",
+"note": "",
+"id": "mag-69"
+},
+{
+"name": "Noir Ø3,3",
+"place": "Étagère 1",
+"unit": 1,
+"qty": 3,
+"expiry": "2029-01-01",
+"expiryRaw": "01/29 + 08/29",
+"note": "",
+"id": "mag-70"
+},
+{
+"name": "Blanc Ø4",
+"place": "Étagère 1",
+"unit": 1,
+"qty": 3,
+"expiry": "2029-08-01",
+"expiryRaw": "08/2029",
+"note": "",
+"id": "mag-71"
+},
+{
+"name": "Bleu Ø6",
+"place": "Étagère 1",
+"unit": 1,
+"qty": 2,
+"expiry": "2029-02-01",
+"expiryRaw": "02/2029",
+"note": "",
+"id": "mag-72"
+},
+{
+"name": "Froid",
+"place": "Étagère 1",
+"unit": 1,
+"qty": 12,
+"expiry": "2029-07-01",
+"expiryRaw": "07/2029",
+"note": "",
+"id": "mag-73"
+},
+{
+"name": "Sacs vide",
+"place": "Étagère 1",
+"unit": 0,
+"qty": 5,
+"expiry": null,
+"expiryRaw": "",
+"note": "Commentaire",
+"id": "mag-74"
+},
+{
+"name": "Charlotte 100 unités (boîte)",
+"place": "Étagère 1",
+"unit": 1,
+"qty": 8,
+"expiry": null,
+"expiryRaw": "",
+"note": "",
+"id": "mag-75"
+},
+{
+"name": "Masque ressuscitar",
+"place": "Étagère 2",
+"unit": 1,
+"qty": null,
+"expiry": null,
+"expiryRaw": "",
+"note": "",
+"id": "mag-76"
+},
+{
+"name": "Fiche bilan",
+"place": "Étagère 2",
+"unit": 1,
+"qty": 15,
+"expiry": null,
+"expiryRaw": "",
+"note": "",
+"id": "mag-77"
+},
+{
+"name": "Lunettes",
+"place": "Étagère 2",
+"unit": 10,
+"qty": null,
+"expiry": "2030-01-01",
+"expiryRaw": "01/2030",
+"note": "",
+"id": "mag-78"
+},
+{
+"name": "Masque",
+"place": "Étagère 2",
+"unit": 10,
+"qty": null,
+"expiry": "2029-09-01",
+"expiryRaw": "04/30+09/29",
+"note": "",
+"id": "mag-79"
+},
+{
+"name": "Masque HC",
+"place": "Étagère 2",
+"unit": 10,
+"qty": null,
+"expiry": "2029-03-01",
+"expiryRaw": "03/2029",
+"note": "",
+"id": "mag-80"
+},
+{
+"name": "Taie d'oreiller",
+"place": "Étagère 2",
+"unit": 1,
+"qty": 1,
+"expiry": null,
+"expiryRaw": "",
+"note": "",
+"id": "mag-81"
+},
+{
+"name": "MID",
+"place": "Étagère 2",
+"unit": 1,
+"qty": null,
+"expiry": null,
+"expiryRaw": "",
+"note": "",
+"id": "mag-82"
+},
+{
+"name": "Brassard tensiomètre (+tailles)",
+"place": "Étagère 3",
+"unit": 3,
+"qty": null,
+"expiry": null,
+"expiryRaw": "",
+"note": "",
+"id": "mag-83"
+},
+{
+"name": "Stéthoscope",
+"place": "Étagère 3",
+"unit": 1,
+"qty": null,
+"expiry": null,
+"expiryRaw": "",
+"note": "",
+"id": "mag-84"
+},
+{
+"name": "Couverture de survie",
+"place": "Étagère 3",
+"unit": 1,
+"qty": null,
+"expiry": "2020-03-01",
+"expiryRaw": "03/20 + 12/23",
+"note": "",
+"id": "mag-85"
+},
+{
+"name": "Collier cervical",
+"place": "Étagère 3",
+"unit": 3,
+"qty": null,
+"expiry": "2026-05-14",
+"expiryRaw": "13/01/27 + 14/05/26",
+"note": "",
+"id": "mag-86"
+},
+{
+"name": "Coussin hémostatique",
+"place": "Étagère 3",
+"unit": 1,
+"qty": null,
+"expiry": "2019-01-01",
+"expiryRaw": "15/04/24+01/19",
+"note": "",
+"id": "mag-87"
+},
+{
+"name": "Pied à perf",
+"place": "Étagère 3",
+"unit": 1,
+"qty": null,
+"expiry": null,
+"expiryRaw": "",
+"note": "",
+"id": "mag-88"
+},
+{
+"name": "BAVU + accessoires",
+"place": "Étagère 3",
+"unit": 1,
+"qty": null,
+"expiry": null,
+"expiryRaw": "",
+"note": "",
+"id": "mag-89"
+},
+{
+"name": "Solution désinfectante",
+"place": "Étagère 3",
+"unit": 1,
+"qty": null,
+"expiry": "2027-07-01",
+"expiryRaw": "07/2027",
+"note": "",
+"id": "mag-90"
+},
+{
+"name": "Drap housse",
+"place": "Étagère 3",
+"unit": 1,
+"qty": null,
+"expiry": null,
+"expiryRaw": "",
+"note": "",
+"id": "mag-91"
+},
+{
+"name": "MID pédia",
+"place": "Étagère 3",
+"unit": 1,
+"qty": null,
+"expiry": null,
+"expiryRaw": "",
+"note": "",
+"id": "mag-92"
+},
+{
+"name": "Couverture",
+"place": "Étagère 3",
+"unit": 1,
+"qty": null,
+"expiry": null,
+"expiryRaw": "",
+"note": "",
+"id": "mag-93"
+},
+{
+"name": "Polo/T-shirt (F)",
+"place": "Étagère 4",
+"unit": null,
+"qty": null,
+"expiry": null,
+"expiryRaw": "",
+"note": "Tailles : S-M-L-XL-XXL",
+"id": "mag-94"
+},
+{
+"name": "Polo/T-shirt (M)",
+"place": "Étagère 4",
+"unit": null,
+"qty": null,
+"expiry": null,
+"expiryRaw": "",
+"note": "Tailles : S-M-L-XL-XXL",
+"id": "mag-95"
+},
+{
+"name": "Pantalon (F)",
+"place": "Étagère 4",
+"unit": null,
+"qty": null,
+"expiry": null,
+"expiryRaw": "",
+"note": "Tailles : 48-50-52-54-56",
+"id": "mag-96"
+},
+{
+"name": "Pantalon (M)",
+"place": "Étagère 4",
+"unit": null,
+"qty": null,
+"expiry": null,
+"expiryRaw": "",
+"note": "Tailles : 48-50-52-54-56",
+"id": "mag-97"
+},
+{
+"name": "Manteau (F)",
+"place": "Étagère 4",
+"unit": null,
+"qty": null,
+"expiry": null,
+"expiryRaw": "",
+"note": "Tailles : S-M-L-XL-XXL",
+"id": "mag-98"
+},
+{
+"name": "Manteau (M)",
+"place": "Étagère 4",
+"unit": null,
+"qty": null,
+"expiry": null,
+"expiryRaw": "",
+"note": "Tailles : S-M-L-XL-XXL",
+"id": "mag-99"
+}
+],
+"magasinPlaces": [
+"Armoire 1",
+"Au niveau des portes",
+"Armoire 2",
+"Étagère 1",
+"Étagère 2",
+"Étagère 3",
+"Étagère 4"
 ]
 }

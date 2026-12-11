@@ -187,29 +187,46 @@ function renderAlerts(){
  $('#alertGroups').innerHTML=sets.map(([title,items])=>`<div class="group-title"><span>${title}</span><span>${items.length}</span></div>${items.length?items.map(([i,t])=>alertCard(i,t)).join(''):'<div class="empty">Aucun élément.</div>'}`).join('');
  bindItemActions($('#alertGroups'));
 }
-function magasinEntries(){
- const entries=[],familyIds=new Set();
- for(const fam of FAMILY){
-  const rows=state.items.filter(i=>familyInfo(i)?.family.kind===fam.kind);if(!rows.length)continue;
-  rows.forEach(i=>familyIds.add(i.id));
-  const byVehicle=new Map();for(const i of rows){const vehicle=i.vehicle.split(' - ')[0];if(!byVehicle.has(vehicle))byVehicle.set(vehicle,{variants:[],controls:[]});(familyInfo(i).control?byVehicle.get(vehicle).controls:byVehicle.get(vehicle).variants).push(i)}
-  const stock=[],controlRows=[];for(const g of byVehicle.values()){stock.push(...(g.variants.length?g.variants:g.controls));if(g.variants.length)controlRows.push(...g.controls)}
-  entries.push({name:fam.name,family:fam,items:stock,controlItems:controlRows,qty:stock.reduce((n,i)=>n+Number(i.actual||0),0)});
- }
- const byName=new Map();for(const i of state.items){if(familyIds.has(i.id))continue;const key=norm(i.name);if(!byName.has(key))byName.set(key,{name:i.name,items:[]});byName.get(key).items.push(i)}
- for(const e of byName.values())entries.push({...e,qty:e.items.reduce((n,i)=>n+Number(i.actual||0),0)});
- return entries.sort((a,b)=>a.name.localeCompare(b.name,'fr'));
+const seedMag=()=>(seed.magasin||[]).map(x=>({...x}));
+const magPlaces=()=>[...new Set([...(seed.magasinPlaces||[]),...state.magasin.map(m=>m.place)])];
+function parseMagDates(txt){
+ const ds=[];for(let t of String(txt||'').split('+')){t=t.trim();let m=t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})\??$/);
+  if(m){let y=+m[3];if(y<100)y+=2000;const d=new Date(y,+m[2]-1,+m[1]);if(!isNaN(d))ds.push(d);continue}
+  m=t.match(/^(\d{1,2})\/(\d{2,4})$/);if(m&&+m[1]>=1&&+m[1]<=12){let y=+m[2];if(y<100)y+=2000;ds.push(new Date(y,+m[1]-1,1))}}
+ if(!ds.length)return null;const d=new Date(Math.min(...ds));return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')
+}
+function magStatus(m){if(m.qty===0)return 'Rupture';if(!m.expiry)return null;const s=dateStatus({expiry:m.expiry,sourceFlag:null});return s==='Périmé'||s==='Date courte'?s:null}
+function magCard(m){
+ const st=magStatus(m),pill=st?`<span class="pill ${st==='Rupture'?'bad':badgeClass(st)}">${esc(st)}</span>`:'';
+ const meta=[m.qty==null?null:`Qté <b>${m.qty}</b>`,m.unit!=null?'/u '+m.unit:null,m.expiryRaw?esc(m.expiryRaw):null,m.note?esc(m.note):null].filter(Boolean).join(' · ');
+ return `<article class="item-card single"><div class="entity-main"><div class="item-name">${esc(m.name)} ${pill}</div><div class="item-meta">${meta||'—'}</div></div><div class="item-actions"><button class="small-btn" data-magedit="${esc(m.id)}">Modifier</button></div></article>`;
 }
 function renderMagasin(){
  const q=$('#magasinSearch').value.trim().toLocaleLowerCase('fr');
- const entries=magasinEntries().filter(e=>(e.name+' '+e.items.map(i=>i.vehicle+' '+i.location+' '+i.name).join(' ')).toLocaleLowerCase('fr').includes(q));
- $('#magasinList').innerHTML=entries.length?entries.map(e=>{
-  const operational=e.items.filter(i=>!i.nonOperational).reduce((n,i)=>n+Number(i.actual||0),0),nonop=e.items.filter(i=>i.nonOperational).reduce((n,i)=>n+Number(i.actual||0),0),nearest=[...e.items,...(e.controlItems||[])].map(i=>i.expiry).filter(Boolean).sort()[0]||null;
-  const variants=e.family?`<div class="magasin-variants">${familyVariants(e.family,e.items).map(v=>{const arr=e.items.filter(i=>variantName(i,e.family)===v);const n=arr.reduce((s,i)=>s+Number(i.actual||0),0);return `<div class="magasin-variant"><strong>${esc(v)}</strong><span>${n}</span></div>`}).join('')}</div>`:'';
-  const locations=e.items.filter(i=>Number(i.actual)>0).map(i=>`<div class="location-line"><span>${esc(i.vehicle)}${i.location?' · '+esc(i.location):''}${e.family?' · '+esc(variantName(i,e.family)||'Variante non renseignée'):''}</span><b>${Number(i.actual)||0}</b></div>`).join('');
-  return `<article class="item-card magasin-card"><div class="item-top"><div><div class="item-name">${esc(e.name)}</div><div class="item-meta">Quantité totale : <b class="qty">${e.qty}</b>${e.family?' '+esc(e.family.unit):''} · Opérationnel : ${operational}${nonop?` · Non opérationnel : ${nonop}`:''}${nearest?`<br>Prochaine péremption : ${dateFR(nearest)}`:''}</div></div></div>${variants}<details class="variant-details"><summary>Où se trouve ce matériel ? (${e.items.filter(i=>i.actual>0).length} emplacement(s))</summary>${locations||'<div class="empty">Aucun exemplaire présent.</div>'}</details></article>`;
- }).join(''):'<div class="empty">Aucun matériel trouvé.</div>';
+ const list=state.magasin.filter(m=>!q||(m.name+' '+m.place+' '+(m.note||'')).toLocaleLowerCase('fr').includes(q));
+ const by=new Map();for(const p of magPlaces())by.set(p,[]);list.forEach(m=>{if(!by.has(m.place))by.set(m.place,[]);by.get(m.place).push(m)});
+ let html='';for(const [p,l] of by){if(!l.length)continue;const key='MAG||'+p,open=openCats.has(key)?openCats.get(key):(q!=='');
+  html+=`<details class="cat-group" data-key="${esc(key)}"${open?' open':''}><summary><span>${esc(p)}</span><span>${l.length}</span></summary>${l.map(magCard).join('')}</details>`}
+ $('#magasinList').innerHTML=html||'<div class="empty">Aucun matériel ne correspond à cette recherche.</div>';
+ $('#magasinList').querySelectorAll('details.cat-group').forEach(d=>d.addEventListener('toggle',()=>openCats.set(d.dataset.key,d.open)));
+ $('#magasinList').querySelectorAll('[data-magedit]').forEach(b=>b.onclick=()=>openMag(b.dataset.magedit));
 }
+function openMag(id=null){
+ const m=id?state.magasin.find(x=>x.id===id):null;
+ $('#magTitle').textContent=m?'Modifier le matériel du magasin':'Ajouter au magasin';$('#magId').value=m?.id||'';
+ $('#magPlace').innerHTML=magPlaces().map(p=>`<option>${esc(p)}</option>`).join('');
+ $('#magName').value=m?.name||'';$('#magPlace').value=m?.place||magPlaces()[0];$('#magUnit').value=m?.unit??'';$('#magQty').value=m?.qty??'';$('#magDate').value=m?.expiryRaw||'';$('#magNote').value=m?.note||'';
+ $('#magDelete').style.display=m?'inline-block':'none';$('#magasinDialog').showModal();
+}
+$('#addMagBtn').onclick=()=>openMag();$('#magCancel').onclick=$('#magClose').onclick=()=>$('#magasinDialog').close();
+$('#magSave').onclick=()=>{
+ const name=$('#magName').value.trim();if(!name){toast('Indiquez une désignation.');return}
+ const id=$('#magId').value,old=state.magasin.find(x=>x.id===id),num=v=>v===''?null:Math.max(0,Number(v)||0),raw=$('#magDate').value.trim();
+ const m={...(old||{}),id:id||uid(),name,place:$('#magPlace').value,unit:num($('#magUnit').value),qty:num($('#magQty').value),expiryRaw:raw,expiry:parseMagDates(raw),note:$('#magNote').value.trim()};
+ if(old)state.magasin[state.magasin.indexOf(old)]=m;else state.magasin.push(m);
+ $('#magasinDialog').close();save();toast(old?'Matériel modifié':'Matériel ajouté');
+};
+$('#magDelete').onclick=()=>{const id=$('#magId').value;if(id&&confirm('Supprimer cette ligne du magasin ?')){state.magasin=state.magasin.filter(x=>x.id!==id);$('#magasinDialog').close();save();toast('Ligne supprimée')}};
 function renderHistory(){
  const h=[...state.history].sort((a,b)=>b.timestamp.localeCompare(a.timestamp));
  $('#historyList').innerHTML=h.length?h.map(x=>`<article class="history-card"><div class="item-top"><div><div class="item-name">${esc(x.name)} <span class="pill info">× ${x.quantity}</span></div><div class="item-meta">${new Date(x.timestamp).toLocaleString('fr-FR')}</div></div><button class="danger-outline small-btn" data-delete-history="${esc(x.id)}">Supprimer</button></div><div class="history-route"><span>${esc(x.fromVehicle)}<small>${x.fromLocation?' · '+esc(x.fromLocation):''}</small></span><b>→</b><span>${esc(x.toVehicle)}<small>${x.toLocation?' · '+esc(x.toLocation):''}</small></span></div><div class="item-meta">${esc(x.category||'Sans catégorie')}${x.variant?' · Variante : '+esc(x.variant):''}${x.expiry?' · Péremption conservée : '+dateFR(x.expiry):''}</div></article>`).join(''):'<div class="empty">Aucun transfert enregistré pour le moment.</div>';
@@ -221,9 +238,10 @@ function activateTab(tab){$$('.tab').forEach(b=>b.classList.toggle('active',b.da
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2300)}
 const todayLocal=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const canonName=n=>/^gants d['’]inter.*chir/i.test(String(n||'').trim())?"Gants d'intervention chirurgicale":n;
-function fixNames(){state.items.forEach(i=>{i.name=canonName(i.name)})}
+function fixNames(){state.items.forEach(i=>{i.name=canonName(i.name)});(state.magasin||[]).forEach(i=>{i.name=canonName(i.name)})}
 function dropZone(z){state.items=state.items.filter(i=>i.vehicle!==z);state.zones=state.zones.filter(x=>x!==z)}
 function ensureCats(){
+ if(!Array.isArray(state.magasin))state.magasin=seedMag();
  const out=[];const add=c=>{c=String(c||'').trim();if(c&&!out.some(x=>norm(x)===norm(c)))out.push(c)};
  CAT_ORDER.C.forEach(add);CAT_ORDER.SS.forEach(add);(state.categories||[]).forEach(add);
  state.items.forEach(i=>add(i.category));add('Autres');
@@ -287,7 +305,7 @@ $('#vehicleFilter').onchange=()=>{updateZoneFilter();renderInventory()};$('#zone
 $$('.tab').forEach(b=>b.onclick=()=>activateTab(b.dataset.tab));
 $('#clearHistoryBtn').onclick=()=>{if(confirm('Effacer tout l’historique des transferts ? Les transferts déjà effectués ne seront pas annulés.')){state.history=[];save();toast('Historique effacé')}};
 $('#exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify({...state,backupCreatedAt:nowISO(),formatVersion:2},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='sauvegarde-inventaire-ambulance-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(url);toast('Sauvegarde téléchargée')};
-$('#importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.items)||!Array.isArray(d.history))throw new Error('format');if(confirm('Remplacer les données actuelles par cette sauvegarde ?')){state={items:d.items,zones:d.zones||seed.zones,history:d.history,categories:d.categories||null};dropZone('A3 - SS/C');fixNames();ensureCats();save();initFilters();toast('Sauvegarde restaurée')}}catch(err){toast('Fichier de sauvegarde invalide.')}e.target.value=''};
+$('#importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.items)||!Array.isArray(d.history))throw new Error('format');if(confirm('Remplacer les données actuelles par cette sauvegarde ?')){state={items:d.items,zones:d.zones||seed.zones,history:d.history,categories:d.categories||null,magasin:Array.isArray(d.magasin)?d.magasin:null};dropZone('A3 - SS/C');fixNames();ensureCats();save();initFilters();toast('Sauvegarde restaurée')}}catch(err){toast('Fichier de sauvegarde invalide.')}e.target.value=''};
 $('#resetBtn').onclick=()=>{if(confirm('Réinitialiser l’application avec les données du fichier Excel ? Toutes les modifications et l’historique seront perdus.')){state={items:seed.items.map(x=>({...x})),zones:[...seed.zones],history:[]};ensureCats();save();initFilters();toast('Inventaire initial restauré')}};
 $('#itemFamily').innerHTML='<option value="">Aucune</option>'+FAMILY.map(f=>`<option value="${f.kind}">${esc(f.name)}</option>`).join('');$('#itemFamily').onchange=$('#itemVariant').oninput=syncVariantUI;$('#itemName').oninput=()=>{nameTouched=true};
 $('#cancelItemBtn').onclick=$('#closeItemBtn').onclick=()=>$('#itemDialog').close();
@@ -296,6 +314,6 @@ $('#addCatBtn').onclick=()=>{const v=$('#newCatInput').value.trim();if(!v)return
  state.categories.splice(state.categories.indexOf('Autres'),0,v);$('#newCatInput').value='';save();renderCats();toast('Catégorie ajoutée')};
 $('#themeBtn').onclick=()=>{document.body.classList.toggle('light');localStorage.setItem('inventaire-theme',document.body.classList.contains('light')?'light':'dark')};
 $('#itemDialog').addEventListener('close',()=>{if(!$('#editId').value){$('#itemForm').reset()}});
-(async()=>{try{seed=await loadSeed();const raw=localStorage.getItem(STORE);if(raw&&JSON.parse(raw).seedVersion!==seed.version){localStorage.setItem(STORE+'-ancienne-liste',raw);localStorage.removeItem(STORE)}const raw2=localStorage.getItem(STORE);if(raw2){const d=JSON.parse(raw2);state={items:Array.isArray(d.items)?d.items:seed.items.map(x=>({...x})),zones:Array.isArray(d.zones)?d.zones:[...seed.zones],history:Array.isArray(d.history)?d.history:[],categories:Array.isArray(d.categories)?d.categories:null}}else{state={items:seed.items.map(x=>({...x})),zones:[...seed.zones],history:[]}}dropZone('A3 - SS/C');fixNames();ensureCats();save();if(localStorage.getItem('inventaire-theme')==='light')document.body.classList.add('light');initFilters();render();if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});}catch(e){document.querySelector('main').innerHTML='<div class="empty">Impossible de charger les données initiales. Vérifie que le fichier inventory-seed.json est présent avec l’application.</div>';console.error(e)}})();
+(async()=>{try{seed=await loadSeed();const raw=localStorage.getItem(STORE);if(raw&&JSON.parse(raw).seedVersion!==seed.version){localStorage.setItem(STORE+'-ancienne-liste',raw);localStorage.removeItem(STORE)}const raw2=localStorage.getItem(STORE);if(raw2){const d=JSON.parse(raw2);state={items:Array.isArray(d.items)?d.items:seed.items.map(x=>({...x})),zones:Array.isArray(d.zones)?d.zones:[...seed.zones],history:Array.isArray(d.history)?d.history:[],categories:Array.isArray(d.categories)?d.categories:null,magasin:Array.isArray(d.magasin)?d.magasin:null}}else{state={items:seed.items.map(x=>({...x})),zones:[...seed.zones],history:[]}}dropZone('A3 - SS/C');fixNames();ensureCats();save();if(localStorage.getItem('inventaire-theme')==='light')document.body.classList.add('light');initFilters();render();if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});}catch(e){document.querySelector('main').innerHTML='<div class="empty">Impossible de charger les données initiales. Vérifie que le fichier inventory-seed.json est présent avec l’application.</div>';console.error(e)}})();
 
 $('#closeTransferBtn').onclick=()=>$('#transferDialog').close();$('#cancelTransferBtn').onclick=()=>$('#transferDialog').close();

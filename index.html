@@ -22,13 +22,11 @@
         <label>Zone<select id="zoneFilter"></select></label>
         <label class="search-label">Recherche<input id="searchInput" type="search" placeholder="Nom du matériel…"></label>
       </div>
-      <div class="hint">Le matériel non opérationnel reste comptabilisé dans la quantité présente. Les variantes sont regroupées sous leur matériel principal.</div>
-      <div id="inventoryList"></div>
+            <div id="inventoryList"></div>
     </section>
     <section id="magasin" class="panel">
-      <div class="section-head"><div><div class="eyebrow">VUE GLOBALE DU PARC</div><h2>Magasin</h2></div></div>
+      <div class="section-head"><div><div class="eyebrow">VUE GLOBALE DU PARC</div><h2>Magasin</h2></div><button class="primary" id="addMagBtn">＋ Ajouter</button></div>
       <label class="magasin-search">Rechercher un matériel<input id="magasinSearch" type="search" placeholder="Nom du matériel…"></label>
-      <div class="hint">Liste unique de tous les matériels présents dans les ambulances. Les quantités sont calculées depuis l’inventaire : le Magasin ne crée aucun stock supplémentaire.</div>
       <div id="magasinList"></div>
     </section>
     <section id="alerts" class="panel">
@@ -76,6 +74,18 @@
       <div class="privacy"><strong>Confidentialité</strong><p>Aucun compte, aucune synchronisation et aucun envoi automatique. Les données restent dans le stockage local du navigateur. Conserve régulièrement une sauvegarde sur un support sûr.</p></div>
       <button class="danger-outline" id="resetBtn">Réinitialiser les données de l'application</button>
         </div>
+  </dialog>
+  <dialog id="magasinDialog">
+    <div class="dialog-form">
+      <div class="dialog-head"><div><div class="eyebrow">STOCK DU MAGASIN</div><h2 id="magTitle">Matériel du magasin</h2></div><button type="button" class="icon-btn" id="magClose" aria-label="Fermer">×</button></div>
+      <input type="hidden" id="magId">
+      <label>Désignation<input id="magName"></label>
+      <label>Emplacement<select id="magPlace"></select></label>
+      <div class="form-row"><label>/u<input id="magUnit" type="number" min="0" step="1"></label><label>Quantité<input id="magQty" type="number" min="0" step="1"></label></div>
+      <label>Date(s) de péremption<input id="magDate" placeholder="Ex. : 08/29 ou 08/26 + 05/27"></label>
+      <label>Remarque<input id="magNote"></label>
+      <div class="dialog-actions"><button type="button" class="danger-outline" id="magDelete">Supprimer</button><span></span><button type="button" class="secondary" id="magCancel">Annuler</button><button type="button" class="primary" id="magSave">Enregistrer</button></div>
+    </div>
   </dialog>
   <dialog id="transferDialog">
     <form id="transferFormModal" class="dialog-form">
