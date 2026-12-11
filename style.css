@@ -56,3 +56,9 @@ button{cursor:pointer}
 
 /* boutons à droite */
 .item-card.single .item-actions,.variant-row .item-actions{order:2}
+
+.topbar-actions{display:flex;gap:8px;align-items:center}
+.cat-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
+.cat-row small{color:var(--muted)}
+.cat-add{display:flex;gap:8px;margin-top:10px}.cat-add input{flex:1;min-width:0}
+#settingsDialog .form-card{margin-bottom:12px}

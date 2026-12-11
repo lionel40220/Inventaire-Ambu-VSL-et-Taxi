@@ -7,14 +7,13 @@
   <title>Inventaire Ambulance</title>
 </head>
 <body>
-  <header class="topbar"><div><div class="eyebrow">GESTION DU MATÉRIEL</div><h1>Inventaire <span>Ambulance</span></h1></div><button id="themeBtn" class="icon-btn" aria-label="Changer de thème" title="Changer de thème">◐</button></header>
+  <header class="topbar"><div><div class="eyebrow">GESTION DU MATÉRIEL</div><h1>Inventaire <span>Ambulance</span></h1></div><div class="topbar-actions"><button id="themeBtn" class="icon-btn" aria-label="Changer de thème" title="Changer de thème">◐</button><button id="settingsBtn" class="icon-btn" aria-label="Réglages" title="Réglages (catégories, sauvegarde)">⚙</button></div></header>
   <main>
     <nav class="tabs" aria-label="Navigation">
       <button class="tab active" data-tab="inventory">Inventaire</button>
       <button class="tab" data-tab="magasin">Magasin</button>
       <button class="tab" data-tab="alerts">Alertes</button>
       <button class="tab" data-tab="history">Historique</button>
-      <button class="tab" data-tab="backup">Sauvegarde</button>
     </nav>
     <section id="inventory" class="panel active">
       <div class="section-head"><div><div class="eyebrow">PAR VÉHICULE ET COMPARTIMENT</div><h2>Matériel</h2></div><button class="primary" id="addItemBtn">＋ Ajouter</button></div>
@@ -41,9 +40,31 @@
       <div id="historyList"></div>
       <p class="muted small">Seuls les transferts entre ambulances sont historisés. Supprimer une entrée ne modifie pas les stocks déjà transférés.</p>
     </section>
-    <section id="backup" class="panel">
-      <div class="section-head"><div><div class="eyebrow">DONNÉES LOCALES</div><h2>Sauvegarde</h2></div></div>
+  </main>
+  <dialog id="itemDialog">
+    <form method="dialog" id="itemForm" class="dialog-form">
+      <div class="dialog-head"><div><div class="eyebrow">FICHE MATÉRIEL</div><h2 id="dialogTitle">Modifier le matériel</h2></div><button type="button" class="icon-btn" id="closeItemBtn" aria-label="Fermer">×</button></div>
+      <input type="hidden" id="editId">
+      <label>Désignation<input id="itemName" required></label>
+      <div class="form-row"><label>Ambulance / zone<select id="itemVehicle" required></select></label><label>Catégorie<select id="itemCategory"></select></label></div>
+      <div class="form-row"><label>Quantité ARS<input id="itemRequired" type="number" min="0" step="1" value="0"></label><label>Quantité réelle<input id="itemActual" type="number" min="0" step="1" value="0"></label></div>
+      <label>Date de péremption<input id="itemExpiry" type="date"></label>
+      <label>Emplacement<input id="itemLocation" placeholder="Emplacement librement modifiable"></label>
+      <label class="checkline"><input id="itemNonOp" type="checkbox"> Matériel présent mais <strong>non opérationnel</strong></label>
+      <label>Description du défaut<textarea id="itemDefect" rows="2" placeholder="Décrire le problème constaté"></textarea></label>
+      <label>Date du signalement<input id="itemReported" type="date"></label>
+      <div class="dialog-actions"><button type="button" class="danger-outline" id="deleteItemBtn">Supprimer</button><span></span><button type="button" class="secondary" id="cancelItemBtn">Annuler</button><button class="primary" id="saveItemBtn" value="save">Enregistrer</button></div>
+    </form>
+  </dialog>
+  <dialog id="settingsDialog">
+    <div class="dialog-form">
+      <div class="dialog-head"><div><div class="eyebrow">RÉGLAGES</div><h2>Catégories et sauvegarde</h2></div><button type="button" class="icon-btn" id="closeSettingsBtn" aria-label="Fermer">×</button></div>
       <div class="form-card">
+        <h3>Catégories</h3><p class="muted">Ces catégories sont proposées quand vous ajoutez ou modifiez un matériel. Supprimer une catégorie déplace son matériel dans « Autres ».</p>
+        <div id="catList"></div>
+        <div class="cat-add"><input id="newCatInput" placeholder="Nouvelle catégorie"><button type="button" class="primary" id="addCatBtn">Ajouter</button></div>
+      </div>
+<div class="form-card">
         <h3>Exporter une sauvegarde</h3><p class="muted">Enregistre l'inventaire, les signalements et l'historique des transferts dans un fichier JSON sur ton appareil.</p>
         <button class="primary wide" id="exportBtn">Télécharger ma sauvegarde</button>
       </div>
@@ -53,22 +74,7 @@
       </div>
       <div class="privacy"><strong>Confidentialité</strong><p>Aucun compte, aucune synchronisation et aucun envoi automatique. Les données restent dans le stockage local du navigateur. Conserve régulièrement une sauvegarde sur un support sûr.</p></div>
       <button class="danger-outline" id="resetBtn">Réinitialiser les données de l'application</button>
-    </section>
-  </main>
-  <dialog id="itemDialog">
-    <form method="dialog" id="itemForm" class="dialog-form">
-      <div class="dialog-head"><div><div class="eyebrow">FICHE MATÉRIEL</div><h2 id="dialogTitle">Modifier le matériel</h2></div><button class="icon-btn" value="cancel" aria-label="Fermer">×</button></div>
-      <input type="hidden" id="editId">
-      <label>Désignation<input id="itemName" required></label>
-      <div class="form-row"><label>Ambulance / zone<select id="itemVehicle" required></select></label><label>Catégorie<input id="itemCategory" placeholder="Ex. : Oxygène"></label></div>
-      <div class="form-row"><label>Quantité ARS<input id="itemRequired" type="number" min="0" step="1" value="0"></label><label>Quantité réelle<input id="itemActual" type="number" min="0" step="1" value="0"></label></div>
-      <label>Date de péremption<input id="itemExpiry" type="date"></label>
-      <label>Emplacement<input id="itemLocation" placeholder="Emplacement librement modifiable"></label>
-      <label class="checkline"><input id="itemNonOp" type="checkbox"> Matériel présent mais <strong>non opérationnel</strong></label>
-      <label>Description du défaut<textarea id="itemDefect" rows="2" placeholder="Décrire le problème constaté"></textarea></label>
-      <label>Date du signalement<input id="itemReported" type="date"></label>
-      <div class="dialog-actions"><button type="button" class="danger-outline" id="deleteItemBtn">Supprimer</button><span></span><button class="secondary" value="cancel">Annuler</button><button class="primary" id="saveItemBtn" value="save">Enregistrer</button></div>
-    </form>
+        </div>
   </dialog>
   <dialog id="transferDialog">
     <form id="transferFormModal" class="dialog-form">
