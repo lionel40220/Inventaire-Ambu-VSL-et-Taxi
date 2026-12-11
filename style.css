@@ -62,3 +62,5 @@ button{cursor:pointer}
 .cat-row small{color:var(--muted)}
 .cat-add{display:flex;gap:8px;margin-top:10px}.cat-add input{flex:1;min-width:0}
 #settingsDialog .form-card{margin-bottom:12px}
+
+.tabs{justify-content:center}

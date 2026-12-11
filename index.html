@@ -46,13 +46,14 @@
       <div class="dialog-head"><div><div class="eyebrow">FICHE MATÉRIEL</div><h2 id="dialogTitle">Modifier le matériel</h2></div><button type="button" class="icon-btn" id="closeItemBtn" aria-label="Fermer">×</button></div>
       <input type="hidden" id="editId">
       <label>Désignation<input id="itemName" required></label>
+      <div class="form-row"><label>Famille de variantes<select id="itemFamily"><option value="">Aucune</option></select></label><label>Variante<input id="itemVariant" list="variantList" placeholder="Ex. : XXL, Jaune, Size 6" disabled><datalist id="variantList"></datalist></label></div>
       <div class="form-row"><label>Ambulance / zone<select id="itemVehicle" required></select></label><label>Catégorie<select id="itemCategory"></select></label></div>
       <div class="form-row"><label>Quantité ARS<input id="itemRequired" type="number" min="0" step="1" value="0"></label><label>Quantité réelle<input id="itemActual" type="number" min="0" step="1" value="0"></label></div>
       <label>Date de péremption<input id="itemExpiry" type="date"></label>
       <label>Emplacement<input id="itemLocation" placeholder="Emplacement librement modifiable"></label>
       <label class="checkline"><input id="itemNonOp" type="checkbox"> Matériel présent mais <strong>non opérationnel</strong></label>
       <label>Description du défaut<textarea id="itemDefect" rows="2" placeholder="Décrire le problème constaté"></textarea></label>
-      <input id="itemReported" type="hidden"><div class="hint" id="reportedInfo">La date du signalement est enregistrée automatiquement.</div>
+      <input id="itemReported" type="hidden">
       <div class="dialog-actions"><button type="button" class="danger-outline" id="deleteItemBtn">Supprimer</button><span></span><button type="button" class="secondary" id="cancelItemBtn">Annuler</button><button class="primary" id="saveItemBtn" value="save">Enregistrer</button></div>
     </form>
   </dialog>

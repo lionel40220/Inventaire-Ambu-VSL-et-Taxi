@@ -12,6 +12,7 @@ const FAMILY=[
 ];
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’']/g,"'").replace(/\s+/g,' ').trim().toLocaleLowerCase('fr');
 function familyInfo(item){
+ if(item.variantOf){const f=FAMILY.find(x=>x.kind===item.variantOf);if(f)return {family:f,variant:item.variant||null,control:!item.variant}}
  const n=norm(item.name);
  let m=n.match(/^gants\s+(s|m|l|xl)$/);if(m)return {family:FAMILY[0],variant:m[1].toUpperCase(),control:false};
  if(n==='gants'||n==='gants a usage unique')return {family:FAMILY[0],variant:null,control:true};
@@ -22,6 +23,7 @@ function familyInfo(item){
  if(m){if(m[1])return {family:FAMILY[2],variant:'Size '+m[1].replace(/\D/g,''),control:false};return {family:FAMILY[2],variant:null,control:true}}
  return null;
 }
+const familyVariants=(f,items)=>[...new Set([...f.variants,...items.map(i=>variantName(i,f)).filter(Boolean)])];
 function familyParent(item){const x=familyInfo(item);return x?.control?x.family:null}
 function variantName(item,f){const x=familyInfo(item);return x&&x.family.kind===f.kind&&!x.control?x.variant:null}
 function isFamilyControl(item){return !!familyParent(item)}
@@ -108,7 +110,7 @@ function entityCard(e){
  const s=entitySummary(e.items,e.family,e.controlItems||[]),title=e.family?.name||e.items[0].name,pill=`<span class="pill ${badgeClass(s.status)}">${esc(s.status)}</span>`;
  if(!e.family&&e.items.length===1){const i=e.items[0];
   return `<article class="item-card single">${btns(i)}<div class="entity-main"><div class="item-name">${esc(title)} ${pill}</div><div class="item-meta">${itemMeta(i)}</div>${i.defect?`<div class="item-meta defect-text">Défaut : ${esc(i.defect)}</div>`:''}</div></article>`}
- const details=e.family?e.family.variants.map(v=>{const rows=e.items.filter(i=>variantName(i,e.family)===v);return rows.length?rows.map(i=>itemLine(i,v)).join(''):`<div class="variant-row"><div class="variant-info"><strong>${esc(v)}</strong><span>Réel 0 · aucun stock</span></div></div>`}).join('')+e.items.filter(i=>!variantName(i,e.family)).map(i=>itemLine(i,'Variante non renseignée')).join(''):e.items.map((i,k)=>itemLine(i,i.location||('Ligne '+(k+1)),{noLoc:true})).join('');
+ const details=e.family?familyVariants(e.family,e.items).map(v=>{const rows=e.items.filter(i=>variantName(i,e.family)===v);return rows.length?rows.map(i=>itemLine(i,v)).join(''):`<div class="variant-row"><div class="variant-info"><strong>${esc(v)}</strong><span>Réel 0 · aucun stock</span></div></div>`}).join('')+e.items.filter(i=>!variantName(i,e.family)).map(i=>itemLine(i,'Variante non renseignée')).join(''):e.items.map((i,k)=>itemLine(i,i.location||('Ligne '+(k+1)),{noLoc:true})).join('');
  const meta=`Réel <b>${s.qty}</b>${s.required?' / ARS '+s.required:''}${s.expiry?' · '+dateFR(s.expiry):''}`;
  return `<article class="item-card"><details class="variant-details"><summary><span class="item-name">${esc(title)} ${pill}</span><span class="item-meta">${meta} · ${e.family?e.items.length+' variantes':e.items.length+' lignes'}</span></summary>${details}</details></article>`;
 }
@@ -174,7 +176,7 @@ function renderMagasin(){
  const entries=magasinEntries().filter(e=>(e.name+' '+e.items.map(i=>i.vehicle+' '+i.location+' '+i.name).join(' ')).toLocaleLowerCase('fr').includes(q));
  $('#magasinList').innerHTML=entries.length?entries.map(e=>{
   const operational=e.items.filter(i=>!i.nonOperational).reduce((n,i)=>n+Number(i.actual||0),0),nonop=e.items.filter(i=>i.nonOperational).reduce((n,i)=>n+Number(i.actual||0),0),nearest=[...e.items,...(e.controlItems||[])].map(i=>i.expiry).filter(Boolean).sort()[0]||null;
-  const variants=e.family?`<div class="magasin-variants">${e.family.variants.map(v=>{const arr=e.items.filter(i=>variantName(i,e.family)===v);const n=arr.reduce((s,i)=>s+Number(i.actual||0),0);return `<div class="magasin-variant"><strong>${esc(v)}</strong><span>${n}</span></div>`}).join('')}</div>`:'';
+  const variants=e.family?`<div class="magasin-variants">${familyVariants(e.family,e.items).map(v=>{const arr=e.items.filter(i=>variantName(i,e.family)===v);const n=arr.reduce((s,i)=>s+Number(i.actual||0),0);return `<div class="magasin-variant"><strong>${esc(v)}</strong><span>${n}</span></div>`}).join('')}</div>`:'';
   const locations=e.items.filter(i=>Number(i.actual)>0).map(i=>`<div class="location-line"><span>${esc(i.vehicle)}${i.location?' · '+esc(i.location):''}${e.family?' · '+esc(variantName(i,e.family)||'Variante non renseignée'):''}</span><b>${Number(i.actual)||0}</b></div>`).join('');
   return `<article class="item-card magasin-card"><div class="item-top"><div><div class="item-name">${esc(e.name)}</div><div class="item-meta">Quantité totale : <b class="qty">${e.qty}</b>${e.family?' '+esc(e.family.unit):''} · Opérationnel : ${operational}${nonop?` · Non opérationnel : ${nonop}`:''}${nearest?`<br>Prochaine péremption : ${dateFR(nearest)}`:''}</div></div></div>${variants}<details class="variant-details"><summary>Où se trouve ce matériel ? (${e.items.filter(i=>i.actual>0).length} emplacement(s))</summary>${locations||'<div class="empty">Aucun exemplaire présent.</div>'}</details></article>`;
  }).join(''):'<div class="empty">Aucun matériel trouvé.</div>';
@@ -209,9 +211,17 @@ function renderCats(){
   if(!confirm(k?`Supprimer « ${c} » ? Les ${k} ligne(s) de matériel seront déplacées dans « Autres ».`:`Supprimer la catégorie « ${c} » ?`))return;
   state.items.forEach(i=>{if(i.category===c)i.category='Autres'});state.categories=state.categories.filter(x=>x!==c);save();renderCats();toast('Catégorie supprimée')});
 }
+let nameTouched=false;
+function syncVariantUI(){
+ const f=FAMILY.find(x=>x.kind===$('#itemFamily').value);
+ $('#itemVariant').disabled=!f;if(!f)$('#itemVariant').value='';
+ const used=f?familyVariants(f,state.items.filter(i=>familyInfo(i)?.family===f)):[];
+ $('#variantList').innerHTML=used.map(v=>`<option value="${esc(v)}">`).join('');
+ if(f&&!nameTouched)$('#itemName').value=f.name+($('#itemVariant').value.trim()?' '+$('#itemVariant').value.trim():'');
+}
 function openEdit(id=null){
  const i=id?state.items.find(x=>x.id===id):null;$('#dialogTitle').textContent=i?'Modifier le matériel':'Ajouter du matériel';$('#editId').value=i?.id||'';
- $('#itemName').value=i?.name||'';$('#itemVehicle').value=i?.vehicle||state.zones[0];fillCategorySelect(i?.category||'');$('#itemRequired').value=i?.required??0;$('#itemActual').value=i?.actual??0;$('#itemExpiry').value=i?.expiry||'';$('#itemLocation').value=i?.location||'';$('#itemNonOp').checked=!!i?.nonOperational;$('#itemDefect').value=i?.defect||'';$('#itemReported').value=i?.reportedAt||'';
+ $('#itemName').value=i?.name||'';$('#itemVehicle').value=i?.vehicle||state.zones[0];fillCategorySelect(i?.category||'');{const x=i?familyInfo(i):null;$('#itemFamily').value=x?x.family.kind:'';$('#itemVariant').value=x?.variant||'';nameTouched=!!i;syncVariantUI()}$('#itemRequired').value=i?.required??0;$('#itemActual').value=i?.actual??0;$('#itemExpiry').value=i?.expiry||'';$('#itemLocation').value=i?.location||'';$('#itemNonOp').checked=!!i?.nonOperational;$('#itemDefect').value=i?.defect||'';$('#itemReported').value=i?.reportedAt||'';
  $('#deleteItemBtn').style.display=i?'inline-block':'none';$('#itemDialog').showModal();
 }
 function openTransfer(id){
@@ -225,6 +235,7 @@ $('#itemForm').addEventListener('submit',e=>{
  if(e.submitter?.value==='cancel')return;
  e.preventDefault();const id=$('#editId').value,old=state.items.find(x=>x.id===id);
  const item={...(old||{}),id:id||uid(),name:$('#itemName').value.trim(),vehicle:$('#itemVehicle').value,category:$('#itemCategory').value||'Autres',required:Math.max(0,Number($('#itemRequired').value)||0),actual:Math.max(0,Number($('#itemActual').value)||0),expiry:$('#itemExpiry').value||null,location:$('#itemLocation').value.trim(),nonOperational:$('#itemNonOp').checked,defect:$('#itemDefect').value.trim(),reportedAt:$('#itemNonOp').checked?(old?.reportedAt||todayLocal()):'',sourceFlag:null};
+ {const f=FAMILY.find(x=>x.kind===$('#itemFamily').value);if(f){item.variantOf=f.kind;item.variant=$('#itemVariant').value.trim()}else{delete item.variantOf;delete item.variant}}
  if(old)state.items[state.items.indexOf(old)]=item;else state.items.push(item);
  $('#itemDialog').close();save();initFilters();toast(old?'Matériel modifié':'Matériel ajouté');
 });
@@ -247,6 +258,7 @@ $('#clearHistoryBtn').onclick=()=>{if(confirm('Effacer tout l’historique des t
 $('#exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify({...state,backupCreatedAt:nowISO(),formatVersion:2},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='sauvegarde-inventaire-ambulance-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(url);toast('Sauvegarde téléchargée')};
 $('#importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.items)||!Array.isArray(d.history))throw new Error('format');if(confirm('Remplacer les données actuelles par cette sauvegarde ?')){state={items:d.items,zones:d.zones||seed.zones,history:d.history,categories:d.categories||null};dropZone('A3 - SS/C');ensureCats();save();initFilters();toast('Sauvegarde restaurée')}}catch(err){toast('Fichier de sauvegarde invalide.')}e.target.value=''};
 $('#resetBtn').onclick=()=>{if(confirm('Réinitialiser l’application avec les données du fichier Excel ? Toutes les modifications et l’historique seront perdus.')){state={items:seed.items.map(x=>({...x})),zones:[...seed.zones],history:[]};ensureCats();save();initFilters();toast('Inventaire initial restauré')}};
+$('#itemFamily').innerHTML='<option value="">Aucune</option>'+FAMILY.map(f=>`<option value="${f.kind}">${esc(f.name)}</option>`).join('');$('#itemFamily').onchange=$('#itemVariant').oninput=syncVariantUI;$('#itemName').oninput=()=>{nameTouched=true};
 $('#cancelItemBtn').onclick=$('#closeItemBtn').onclick=()=>$('#itemDialog').close();
 $('#settingsBtn').onclick=()=>{renderCats();$('#settingsDialog').showModal()};$('#closeSettingsBtn').onclick=()=>$('#settingsDialog').close();
 $('#addCatBtn').onclick=()=>{const v=$('#newCatInput').value.trim();if(!v)return;if(state.categories.some(c=>norm(c)===norm(v))){toast('Cette catégorie existe déjà.');return}
