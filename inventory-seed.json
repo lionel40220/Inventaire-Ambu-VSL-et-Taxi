@@ -8745,7 +8745,7 @@
 },
 {
 "id": "seed-547",
-"name": "Gants d'inter chirurgicale",
+"name": "Gants d'intervention chirurgicale",
 "vehicle": "A5 - SS",
 "category": "Accouchement",
 "required": 2,
@@ -10889,7 +10889,7 @@
 },
 {
 "id": "seed-681",
-"name": "Gants d'inter. chir.",
+"name": "Gants d'intervention chirurgicale",
 "vehicle": "AG6 - SS",
 "category": "Accouchement",
 "required": 2,
@@ -13705,7 +13705,7 @@
 },
 {
 "id": "seed-857",
-"name": "Gants d'Inter Chir.",
+"name": "Gants d'intervention chirurgicale",
 "vehicle": "AG7 - SS",
 "category": "Accouchement",
 "required": 2,
@@ -16681,7 +16681,7 @@
 },
 {
 "id": "seed-1043",
-"name": "Gants d'Inter Chir.",
+"name": "Gants d'intervention chirurgicale",
 "vehicle": "A8 - SS",
 "category": "Accouchement",
 "required": 2,
@@ -18873,7 +18873,7 @@
 },
 {
 "id": "seed-1180",
-"name": "Gants d'Inter chirurgical",
+"name": "Gants d'intervention chirurgicale",
 "vehicle": "A9 - SS",
 "category": "Accouchement",
 "required": 2,

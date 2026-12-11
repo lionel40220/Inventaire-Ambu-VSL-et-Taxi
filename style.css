@@ -64,3 +64,11 @@ button{cursor:pointer}
 #settingsDialog .form-card{margin-bottom:12px}
 
 .tabs{justify-content:center}
+
+/* onglets pleine largeur, centrés */
+.tabs{display:flex;justify-content:center;gap:4px;overflow-x:hidden}
+.tabs .tab{flex:1 1 0;min-width:0;text-align:center;padding:9px 4px;font-size:.78rem}
+.amb-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
+.amb-chip{font-size:.72rem;background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:2px 7px;color:var(--text)}
+.amb-chip.zero{opacity:.55;border-style:dashed}
+.amb-title{font-size:.78rem;font-weight:800;color:var(--accent);margin:8px 0 0}
