@@ -63,7 +63,7 @@ function entitySummary(items,family,controls=[]){
  return {qty,required,expiry,status};
 }
 function itemStatus(i){if(i.nonOperational)return 'Non opérationnel';const ds=dateStatus(i);if(ds==='Périmé')return ds;if(i.actual<i.required)return 'Manquant / quantité insuffisante';return ds}
-function badgeClass(s){if(s==='Conforme'||s==='Conforme (sans péremption)')return 'good';if(s==='Date courte'||s==='À contrôler (sans péremption)')return 'warn';if(s==='Non opérationnel'||s==='Périmé'||s==='Manquant / quantité insuffisante'||s==='À remplacer (sans péremption)'||s==='Date absente')return 'bad';return 'info'}
+function badgeClass(s){if(s==='Absent')return 'bad';if(s==='Conforme'||s==='Conforme (sans péremption)')return 'good';if(s==='Date courte'||s==='À contrôler (sans péremption)')return 'warn';if(s==='Non opérationnel'||s==='Périmé'||s==='Manquant / quantité insuffisante'||s==='À remplacer (sans péremption)'||s==='Date absente')return 'bad';return 'info'}
 const isVsl=i=>i.fleet==='vsl';
 const ambItems=()=>state.items.filter(i=>!isVsl(i)),vslItems=()=>state.items.filter(isVsl);
 let invMode=(()=>{try{return localStorage.getItem('inventaire-mode')==='vsl'?'vsl':'amb'}catch(e){return 'amb'}})();
@@ -176,7 +176,7 @@ function renderInventory(){
     h2+=`<details class="cat-group" data-key="${esc(key)}"${open?' open':''}><summary><span>${esc(c)}</span><span>${list.length}</span></summary>${open?list.map(aggCard).join(''):''}</details>`;
    }
   }
-  $('#inventoryList').innerHTML=h2||'<div class="empty">Aucun matériel ne correspond à ces filtres.</div>';
+  $('#inventoryList').innerHTML=ambInfoBlock(veh)+(h2||'<div class="empty">Aucun matériel ne correspond à ces filtres.</div>');bindVehInfo();
   $('#inventoryList').querySelectorAll('details.cat-group').forEach(d=>d.addEventListener('toggle',()=>{openCats.set(d.dataset.key,d.open);if(d.open&&!d.querySelector('.item-card')){d.insertAdjacentHTML('beforeend',(catData.get(d.dataset.key)||[]).map(aggCard).join(''));bindItemActions(d)}}));
   bindItemActions($('#inventoryList'));return;
  }
@@ -191,13 +191,20 @@ function renderInventory(){
    html+=`<details class="cat-group" data-key="${esc(key)}"${open?' open':''}><summary><span>${esc(c)}</span><span>${list.length}</span></summary>${open?list.map(entityCard).join(''):''}</details>`;
   }
  }
- $('#inventoryList').innerHTML=html||'<div class="empty">Aucun matériel ne correspond à ces filtres.</div>';
+ $('#inventoryList').innerHTML=ambInfoBlock(veh)+(html||'<div class="empty">Aucun matériel ne correspond à ces filtres.</div>');bindVehInfo();
  $('#inventoryList').querySelectorAll('details.cat-group').forEach(d=>d.addEventListener('toggle',()=>{openCats.set(d.dataset.key,d.open);if(d.open&&!d.querySelector('.item-card')){d.insertAdjacentHTML('beforeend',(catData.get(d.dataset.key)||[]).map(entityCard).join(''));bindItemActions(d)}}));
  bindItemActions($('#inventoryList'));
 }
 function alertCard(i,tag){return `<article class="alert-card"><div class="item-top"><div><div class="item-name">${esc(displayItemName(i))}</div><div class="item-meta">${isVsl(i)?'VSL / Taxi':'Ambulance'} · ${esc(i.vehicle)} · ${esc(i.location||'Emplacement non renseigné')}<br>Présent : ${Number(i.actual)||0}${i.required?' / '+i.required+' requis':''} ${i.expiry?'· Péremption : '+dateFR(i.expiry):''}</div>${i.defect?`<div class="item-meta">Défaut : ${esc(i.defect)}</div>`:''}</div><button class="small-btn" data-edit="${esc(i.id)}">Ouvrir</button></div><span class="pill ${badgeClass(tag)}">${esc(tag)}</span></article>`}
 
 function vslInfoOf(id){return (state.vslInfo||[]).find(v=>v.id===id)||{id}}
+function ambInfoBlock(veh){
+ if(veh!=='Tous')return vehInfoHtml(ambInfoOf(veh),'amb');
+ const rows=ambulanceNames().map(v=>{const inf=ambInfoOf(v);return `<div class="veh-row"><div><b>${esc(v)}</b>${inf.plate?' · '+esc(inf.plate):''}<br><small>${inf.tel?'Tél : '+esc(inf.tel)+' · ':''}CT : ${inf.ct?dateFR(inf.ct)+' '+ctPill(inf.ct):'non renseigné'}</small></div><button type="button" class="small-btn" data-vehinfo="${esc(v)}" data-kind="amb">Modifier</button></div>`}).join('');
+ return `<details class="cat-group veh-infos"><summary><span>Plaques, téléphones et contrôles techniques</span><span>${ambulanceNames().length}</span></summary>${rows}</details>`;
+}
+function ambInfoOf(id){return (state.ambInfo||[]).find(v=>v.id===id)||{id}}
+const vehInfoHtml=(inf,kind)=>`<div class="vsl-info"><div><b>${esc(inf.id)}</b>${inf.plate?' · '+esc(inf.plate):''}</div><div>${inf.tel?'Tél : '+esc(inf.tel)+' · ':''}Contrôle technique : ${inf.ct?dateFR(inf.ct)+' '+ctPill(inf.ct):'non renseigné'}${inf.maj?' · MAJ '+esc(inf.maj):''}</div><button type="button" class="small-btn" data-vehinfo="${esc(inf.id)}" data-kind="${kind}">Modifier le véhicule</button></div>`
 function ctPill(ct){if(!ct)return '';const st=dateStatus({expiry:ct,sourceFlag:null});return st==='Périmé'?'<span class="pill bad">Dépassé</span>':st==='Date courte'?'<span class="pill warn">Bientôt</span>':'<span class="pill good">À jour</span>'}
 function renderVsl(){
  const veh=$('#vehicleFilter').value||'Tous',q=$('#searchInput').value.trim().toLocaleLowerCase('fr');
@@ -209,30 +216,31 @@ function renderVsl(){
   if(veh!=='Tous'&&v!==veh)continue;const list=byV.get(v)||[];if(!list.length&&q)continue;
   const inf=vslInfoOf(v),key='VSL||'+v,open=openCats.has(key)?openCats.get(key):(q!==''),cats=new Map();
   list.sort((a,b)=>rank(a.category)-rank(b.category)||_coll.compare(a.family?.name||a.items[0].name,b.family?.name||b.items[0].name)).forEach(e=>(cats.get(e.category)||cats.set(e.category,[]).get(e.category)).push(e));
-  const info=`<div class="vsl-info"><div><b>${esc(v)}</b>${inf.plate?' · '+esc(inf.plate):''}</div><div>${inf.tel?'Tél : '+esc(inf.tel)+' · ':''}Contrôle technique : ${inf.ct?dateFR(inf.ct)+' '+ctPill(inf.ct):'non renseigné'}${inf.maj?' · MAJ '+esc(inf.maj):''}</div><button type="button" class="small-btn" data-vslinfo="${esc(v)}">Modifier le véhicule</button></div>`;
+  const info=vehInfoHtml(inf,'vsl');
   html+=`<details class="cat-group" data-key="${esc(key)}"${open?' open':''}><summary><span>${esc(v)}${inf.plate?' · '+esc(inf.plate):''}</span><span>${list.length}</span></summary>${info}${[...cats].map(([c,l])=>`<div class="amb-title">${esc(c)}</div>${l.map(entityCard).join('')}`).join('')||'<div class="empty">Aucun matériel.</div>'}</details>`;
  }
  $('#inventoryList').innerHTML=(html||'<div class="empty">Aucun matériel ne correspond à ces filtres.</div>')+`<div style="margin-top:12px"><button type="button" class="secondary" id="addVslVehBtn">＋ Ajouter un véhicule</button></div>`;
  $('#inventoryList').querySelectorAll('details.cat-group').forEach(d=>d.addEventListener('toggle',()=>openCats.set(d.dataset.key,d.open)));
  bindItemActions($('#inventoryList'));
- $('#inventoryList').querySelectorAll('[data-vslinfo]').forEach(b=>b.onclick=()=>openVslVeh(b.dataset.vslinfo));
- $('#addVslVehBtn').onclick=()=>openVslVeh(null);
+ bindVehInfo();
+ $('#addVslVehBtn').onclick=()=>openVslVeh(null,'vsl');
 }
-function openVslVeh(id){
- const v=id?vslInfoOf(id):{};$('#vslTitle').textContent=id?'Modifier le véhicule':'Ajouter un véhicule';$('#vslOrig').value=id||'';
+function bindVehInfo(){$('#inventoryList').querySelectorAll('[data-vehinfo]').forEach(b=>b.onclick=()=>openVslVeh(b.dataset.vehinfo,b.dataset.kind))}
+function openVslVeh(id,kind='vsl'){
+ const v=id?(kind==='vsl'?vslInfoOf(id):ambInfoOf(id)):{};$('#vslKind').value=kind;$('#vslTitle').textContent=id?`Modifier ${id}`:'Ajouter un véhicule';$('#vslOrig').value=id||'';
  $('#vslId').value=v.id||'';$('#vslId').disabled=!!id;$('#vslPlate').value=v.plate||'';$('#vslTel').value=v.tel||'';$('#vslCt').value=v.ct||'';$('#vslDialog').showModal();
 }
 $('#vslCancel').onclick=$('#vslClose').onclick=()=>$('#vslDialog').close();
 $('#vslSave').onclick=()=>{
- const orig=$('#vslOrig').value,id=orig||$('#vslId').value.trim();if(!id){toast('Indiquez le nom du véhicule.');return}
+ const kind=$('#vslKind').value,orig=$('#vslOrig').value,id=orig||$('#vslId').value.trim();if(!id){toast('Indiquez le nom du véhicule.');return}
  if(!orig&&vslNames().some(n=>norm(n)===norm(id))){toast('Ce véhicule existe déjà.');return}
- const rec={...(vslInfoOf(orig)||{}),id,plate:$('#vslPlate').value.trim(),tel:$('#vslTel').value.trim(),ct:$('#vslCt').value||''};
- const k=state.vslInfo.findIndex(v=>v.id===id);if(k>=0)state.vslInfo[k]=rec;else state.vslInfo.push(rec);
+ const list=kind==='vsl'?state.vslInfo:state.ambInfo,rec={...((kind==='vsl'?vslInfoOf(orig):ambInfoOf(orig))||{}),id,plate:$('#vslPlate').value.trim(),tel:$('#vslTel').value.trim(),ct:$('#vslCt').value||''};
+ const k=list.findIndex(v=>v.id===id);if(k>=0)list[k]=rec;else list.push(rec);
  $('#vslDialog').close();save();initFilters();renderInventory();toast('Véhicule enregistré');
 };
 
 let alertSrc='all',alertType='all';
-const ALERT_TYPES=[['nonop','À signaler · matériel non opérationnel','Non opérationnel'],['expired','Périmés','Périmés'],['short','Dates courtes · 6 mois','Dates courtes'],['missing','Manquants / quantités insuffisantes','Quantité insuffisante'],['check','À contrôler ou remplacer','À contrôler']];
+const ALERT_TYPES=[['nonop','À signaler · matériel non opérationnel','Non opérationnel'],['expired','Périmés','Périmés'],['short','Dates courtes · 6 mois','Dates courtes'],['absent','Matériel absent (réel à 0)','Absent'],['missing','Quantités insuffisantes (réel inférieur à l’ARS)','Quantité insuffisante'],['check','À contrôler ou remplacer','À contrôler']];
 const ALERT_SRC=[['amb','Ambulances'],['vsl','VSL / Taxi'],['mag','Magasin']];
 function alertSets(list,isV){
  const source=effectiveInventoryItems(list),normal=source.filter(i=>!familyInfo(i)),groups=makeEntities(list).filter(e=>e.family);
@@ -242,14 +250,15 @@ function alertSets(list,isV){
   nonop:[...normal.filter(i=>i.nonOperational).map(i=>[i,'Non opérationnel']),...groups.flatMap(e=>e.items.filter(i=>i.nonOperational).map(i=>[i,'Non opérationnel']))],
   expired:[...normal.filter(i=>dateStatus(i)==='Périmé').map(i=>[i,'Périmé']),...groups.filter(e=>sum(e).status==='Périmé').map(e=>[familyAlert(e),'Périmé'])],
   short:[...normal.filter(i=>dateStatus(i)==='Date courte').map(i=>[i,'Date courte']),...groups.filter(e=>sum(e).status==='Date courte').map(e=>[familyAlert(e),'Date courte'])],
-  missing:[...normal.filter(i=>i.actual<i.required).map(i=>[i,'Manquant / quantité insuffisante']),...(isV?[]:groups.filter(e=>sum(e).qty<e.family.required).map(e=>[familyAlert(e),'Manquant / quantité insuffisante']))],
+  absent:[...normal.filter(i=>i.required>0&&!(Number(i.actual)>0)).map(i=>[i,'Absent']),...(isV?[]:groups.filter(e=>!(sum(e).qty>0)&&e.family.required>0).map(e=>[familyAlert(e),'Absent']))],
+  missing:[...normal.filter(i=>Number(i.actual)>0&&i.actual<i.required).map(i=>[i,'Manquant / quantité insuffisante']),...(isV?[]:groups.filter(e=>sum(e).qty>0&&sum(e).qty<e.family.required).map(e=>[familyAlert(e),'Manquant / quantité insuffisante']))],
   check:isV?[]:normal.filter(i=>['À contrôler (sans péremption)','À remplacer (sans péremption)','Date absente'].includes(dateStatus(i))).map(i=>[i,dateStatus(i)])
  };
 }
 function magAlertSets(){
  const ex=[],sh=[],mi=[];
  state.magasin.forEach(m=>{const st=magStatus(m);if(st==='Périmé')ex.push([m,st]);else if(st==='Date courte')sh.push([m,st]);if(m.qty===0)mi.push([m,'Rupture'])});
- return {nonop:[],expired:ex,short:sh,missing:mi,check:[]};
+ return {nonop:[],expired:ex,short:sh,absent:mi,missing:[],check:[]};
 }
 function magAlertCard(m,tag){return `<article class="alert-card"><div class="item-top"><div><div class="item-name">${esc(m.name)}</div><div class="item-meta">Magasin · ${esc(m.place)}<br>Qté : ${m.qty==null?'—':m.qty}${m.expiryRaw?' · Péremption : '+esc(m.expiryRaw):''}</div></div><button class="small-btn" data-magedit="${esc(m.id)}">Ouvrir</button></div><span class="pill ${tag==='Rupture'?'bad':badgeClass(tag)}">${esc(tag)}</span></article>`}
 function renderAlerts(){
@@ -303,23 +312,44 @@ $('#magSave').onclick=()=>{
  const name=$('#magName').value.trim();if(!name){toast('Indiquez une désignation.');return}
  const id=$('#magId').value,old=state.magasin.find(x=>x.id===id),num=v=>v===''?null:Math.max(0,Number(v)||0),raw=$('#magDate').value.trim();
  const m={...(old||{}),id:id||uid(),name,place:$('#magPlace').value,unit:num($('#magUnit').value),qty:num($('#magQty').value),expiryRaw:raw,expiry:parseMagDates(raw),note:$('#magNote').value.trim()};
+ if(old){const c=[];if((old.qty==null?null:Number(old.qty))!==(m.qty==null?null:Number(m.qty)))c.push({field:'Quantité',from:old.qty==null?'—':String(old.qty),to:m.qty==null?'—':String(m.qty)});if((old.expiryRaw||'')!==(m.expiryRaw||''))c.push({field:'Date de péremption',from:old.expiryRaw||'aucune',to:m.expiryRaw||'aucune'});logChange('mag',m.name,m.place,'',c)}
  if(old)state.magasin[state.magasin.indexOf(old)]=m;else state.magasin.push(m);
  $('#magasinDialog').close();save();toast(old?'Matériel modifié':'Matériel ajouté');
 };
 $('#magDelete').onclick=()=>{const id=$('#magId').value;if(id&&confirm('Supprimer cette ligne du magasin ?')){state.magasin=state.magasin.filter(x=>x.id!==id);$('#magasinDialog').close();save();toast('Ligne supprimée')}};
-let histFilter='all';
+const fmtD=x=>x?dateFR(x):'aucune';
+function logChange(kind,name,where,category,changes){
+ if(!changes.length)return;
+ state.history.push({id:uid(),timestamp:nowISO(),type:'change',name,where,category:category||'',fleet:kind,changes});
+}
+function itemChanges(o,n){
+ const c=[],q=v=>v==null?'—':(Number(v)||0);
+ if(q(o.actual)!==q(n.actual))c.push({field:'Quantité réelle',from:String(q(o.actual)),to:String(q(n.actual))});
+ if((Number(o.required)||0)!==(Number(n.required)||0))c.push({field:'Quantité ARS',from:String(Number(o.required)||0),to:String(Number(n.required)||0)});
+ if((o.expiry||null)!==(n.expiry||null))c.push({field:'Date de péremption',from:fmtD(o.expiry),to:fmtD(n.expiry)});
+ return c;
+}
+let histFilter='all',histType='all';
 const FLEET_LABEL={amb:'Ambulance',vsl:'VSL / Taxi',mag:'Magasin'};
 const histKinds=x=>({from:x.fleetFrom||(x.fromVehicle==='Magasin'?'mag':'amb'),to:x.fleetTo||'amb'});
 function renderHistory(){
  const all=[...state.history].sort((a,b)=>b.timestamp.localeCompare(a.timestamp));
- const inK=(x,k)=>{const t=histKinds(x);return t.from===k||t.to===k};
- const chip=(val,label,n)=>`<button type="button" class="chip${histFilter===val?' active':''}" data-hf="${val}">${label} <b>${n}</b></button>`;
- $('#historyFilters').innerHTML=`<div class="chip-row"><span class="chip-label">Concerne</span>${chip('all','Tous',all.length)}${['amb','vsl','mag'].map(k=>chip(k,FLEET_LABEL[k],all.filter(x=>inK(x,k)).length)).join('')}</div>`;
+ const isChg=x=>x.type==='change';
+ const inK=(x,k)=>{if(isChg(x))return x.fleet===k;const t=histKinds(x);return t.from===k||t.to===k};
+ const byType=all.filter(x=>histType==='all'||(histType==='change'?isChg(x):!isChg(x)));
+ const chip=(attr,val,label,n,on)=>`<button type="button" class="chip${on?' active':''}" data-${attr}="${val}">${label} <b>${n}</b></button>`;
+ $('#historyFilters').innerHTML=`<div class="chip-row"><span class="chip-label">Type</span>${chip('ht','all','Tout',all.length,histType==='all')}${chip('ht','transfer','Transferts',all.filter(x=>!isChg(x)).length,histType==='transfer')}${chip('ht','change','Modifications',all.filter(isChg).length,histType==='change')}</div><div class="chip-row"><span class="chip-label">Concerne</span>${chip('hf','all','Tous',byType.length,histFilter==='all')}${['amb','vsl','mag'].map(k=>chip('hf',k,FLEET_LABEL[k],byType.filter(x=>inK(x,k)).length,histFilter===k)).join('')}</div>`;
  $('#historyFilters').querySelectorAll('[data-hf]').forEach(b=>b.onclick=()=>{histFilter=b.dataset.hf;renderHistory()});
- const h=histFilter==='all'?all:all.filter(x=>inK(x,histFilter));
+ $('#historyFilters').querySelectorAll('[data-ht]').forEach(b=>b.onclick=()=>{histType=b.dataset.ht;renderHistory()});
+ const h=histFilter==='all'?byType:byType.filter(x=>inK(x,histFilter));
  const side=(k,v,loc)=>k==='mag'?`<span><em class="tag mag">Magasin</em><small>${loc?' · '+esc(loc):''}</small></span>`:`<span><em class="tag ${k}">${FLEET_LABEL[k]}</em> ${esc(v)}<small>${loc?' · '+esc(loc):''}</small></span>`;
- $('#historyList').innerHTML=h.length?h.map(x=>{const t=histKinds(x);return `<article class="history-card"><div class="item-top"><div><div class="item-name">${esc(x.name)} <span class="pill info">× ${x.quantity}</span></div><div class="item-meta">${new Date(x.timestamp).toLocaleString('fr-FR')}</div></div><button class="danger-outline small-btn" data-delete-history="${esc(x.id)}">Supprimer</button></div><div class="history-route">${side(t.from,x.fromVehicle,x.fromLocation)}<b>→</b>${side(t.to,x.toVehicle,x.toLocation)}</div><div class="item-meta">${esc(x.category||'Sans catégorie')}${x.variant?' · Variante : '+esc(x.variant):''}${x.expiry?' · Péremption '+(x.dateChanged===true?'modifiée : ':'conservée : ')+dateFR(x.expiry):''}${x.merged?' · Ajouté à une ligne existante':''}</div></article>`}).join(''):'<div class="empty">Aucun transfert enregistré pour le moment.</div>';
- $$('[data-delete-history]').forEach(b=>b.onclick=()=>{if(confirm('Supprimer cette ligne de l’historique ? Le transfert déjà effectué ne sera pas annulé.')){state.history=state.history.filter(x=>x.id!==b.dataset.deleteHistory);save();toast('Entrée d’historique supprimée')}});
+ const del=x=>`<button class="danger-outline small-btn" data-delete-history="${esc(x.id)}">Supprimer</button>`;
+ const card=x=>{
+  if(isChg(x))return `<article class="history-card"><div class="item-top"><div><div class="item-name"><em class="tag ${x.fleet}">${FLEET_LABEL[x.fleet]||''}</em> ${esc(x.name)} <span class="pill warn">Modification</span></div><div class="item-meta">${new Date(x.timestamp).toLocaleString('fr-FR')}${x.where?' · '+esc(x.where):''}</div></div>${del(x)}</div>${x.changes.map(c=>`<div class="change-line"><span>${esc(c.field)}</span><b>${esc(c.from)}</b><i>→</i><b>${esc(c.to)}</b></div>`).join('')}</article>`;
+  const t=histKinds(x);
+  return `<article class="history-card"><div class="item-top"><div><div class="item-name">${esc(x.name)} <span class="pill info">× ${x.quantity}</span> <span class="pill info">Transfert</span></div><div class="item-meta">${new Date(x.timestamp).toLocaleString('fr-FR')}</div></div>${del(x)}</div><div class="history-route">${side(t.from,x.fromVehicle,x.fromLocation)}<b>→</b>${side(t.to,x.toVehicle,x.toLocation)}</div><div class="item-meta">${esc(x.category||'Sans catégorie')}${x.variant?' · Variante : '+esc(x.variant):''}${x.expiry?' · Péremption '+(x.dateChanged===true?'modifiée : ':'conservée : ')+dateFR(x.expiry):''}${x.merged?' · Ajouté à une ligne existante':''}</div></article>`};
+ $('#historyList').innerHTML=h.length?h.map(card).join(''):'<div class="empty">Aucun mouvement enregistré pour le moment.</div>';
+ $$('[data-delete-history]').forEach(b=>b.onclick=()=>{if(confirm('Supprimer cette ligne de l’historique ? Le mouvement déjà effectué ne sera pas annulé.')){state.history=state.history.filter(x=>x.id!==b.dataset.deleteHistory);save();toast('Entrée d’historique supprimée')}});
 }
 function render(){const a=document.querySelector('.panel.active')?.id||'inventory';({inventory:renderInventory,alerts:renderAlerts,magasin:renderMagasin,history:renderHistory}[a]||renderInventory)()}
 function bindItemActions(root){root.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>openEdit(b.dataset.edit));root.querySelectorAll('[data-transfer]').forEach(b=>b.onclick=()=>openTransfer(b.dataset.transfer))}
@@ -331,7 +361,7 @@ function fixNames(){state.items.forEach(i=>{i.name=canonName(i.name)});(state.ma
 function dropZone(z){state.items=state.items.filter(i=>i.vehicle!==z);state.zones=state.zones.filter(x=>x!==z)}
 function ensureCats(){
  if(!state.vslSeeded){if(seed.vsl){state.items.push(...seed.vsl.items.map(x=>({...x})));state.vslInfo=seed.vsl.vehicles.map(x=>({...x}));state.vslGroups=[...seed.vsl.groups]}state.vslSeeded=true}
- if(!Array.isArray(state.vslInfo))state.vslInfo=[];if(!Array.isArray(state.vslGroups))state.vslGroups=['Matériel','Autres'];
+ if(!Array.isArray(state.ambInfo))state.ambInfo=[];if(!Array.isArray(state.vslInfo))state.vslInfo=[];if(!Array.isArray(state.vslGroups))state.vslGroups=['Matériel','Autres'];
  vslItems().forEach(i=>{if(i.category&&!state.vslGroups.includes(i.category))state.vslGroups.splice(Math.max(0,state.vslGroups.indexOf('Autres')),0,i.category)});
  if(!Array.isArray(state.magasin))state.magasin=seedMag();
  magPlaces();
@@ -436,6 +466,7 @@ $('#itemForm').addEventListener('submit',e=>{
  {const f=FAMILY.find(x=>x.kind===$('#itemFamily').value);if(f){item.variantOf=f.kind;item.variant=$('#itemVariant').value.trim()}else{delete item.variantOf;delete item.variant}}
  if($('#itemDialog').dataset.fleet==='vsl')item.fleet='vsl';else{delete item.fleet;if(!state.zones.includes(item.vehicle))state.zones.push(item.vehicle)}
  item.note=$('#itemNote').value.trim();
+ if(old)logChange(isVsl(item)?'vsl':'amb',item.name,item.vehicle+(item.location?' · '+item.location:''),item.category,itemChanges(old,item));
  if(old)state.items[state.items.indexOf(old)]=item;else state.items.push(item);
  $('#itemDialog').close();save();initFilters();toast(old?'Matériel modifié':'Matériel ajouté');
 });
@@ -466,7 +497,7 @@ $('#vehicleFilter').onchange=()=>{updateZoneFilter();renderInventory()};$('#zone
 $$('.tab').forEach(b=>b.onclick=()=>activateTab(b.dataset.tab));
 $('#clearHistoryBtn').onclick=()=>{if(confirm('Effacer tout l’historique des transferts ? Les transferts déjà effectués ne seront pas annulés.')){state.history=[];save();toast('Historique effacé')}};
 $('#exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify({...state,backupCreatedAt:nowISO(),formatVersion:2},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='sauvegarde-inventaire-ambulance-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(url);toast('Sauvegarde téléchargée')};
-$('#importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.items)||!Array.isArray(d.history))throw new Error('format');if(confirm('Remplacer les données actuelles par cette sauvegarde ?')){state={items:d.items,zones:d.zones||seed.zones,history:d.history,categories:d.categories||null,magPlaces:Array.isArray(d.magPlaces)?d.magPlaces:null,magasin:Array.isArray(d.magasin)?d.magasin:null,vslInfo:Array.isArray(d.vslInfo)?d.vslInfo:null,vslGroups:Array.isArray(d.vslGroups)?d.vslGroups:null,vslSeeded:!!d.vslSeeded};dropZone('A3 - SS/C');fixNames();ensureCats();save();initFilters();toast('Sauvegarde restaurée')}}catch(err){toast('Fichier de sauvegarde invalide.')}e.target.value=''};
+$('#importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.items)||!Array.isArray(d.history))throw new Error('format');if(confirm('Remplacer les données actuelles par cette sauvegarde ?')){state={items:d.items,zones:d.zones||seed.zones,history:d.history,categories:d.categories||null,magPlaces:Array.isArray(d.magPlaces)?d.magPlaces:null,magasin:Array.isArray(d.magasin)?d.magasin:null,vslInfo:Array.isArray(d.vslInfo)?d.vslInfo:null,vslGroups:Array.isArray(d.vslGroups)?d.vslGroups:null,vslSeeded:!!d.vslSeeded,ambInfo:Array.isArray(d.ambInfo)?d.ambInfo:null};dropZone('A3 - SS/C');fixNames();ensureCats();save();initFilters();toast('Sauvegarde restaurée')}}catch(err){toast('Fichier de sauvegarde invalide.')}e.target.value=''};
 $('#resetBtn').onclick=()=>{if(confirm('Réinitialiser l’application avec les données du fichier Excel ? Toutes les modifications et l’historique seront perdus.')){state={items:seed.items.map(x=>({...x})),zones:[...seed.zones],history:[]};ensureCats();save();initFilters();toast('Inventaire initial restauré')}};
 $('#itemFamily').innerHTML='<option value="">Aucune</option>'+FAMILY.map(f=>`<option value="${f.kind}">${esc(f.name)}</option>`).join('');$('#itemFamily').onchange=$('#itemVariant').oninput=syncVariantUI;$('#itemName').oninput=()=>{nameTouched=true};
 $('#cancelItemBtn').onclick=$('#closeItemBtn').onclick=()=>$('#itemDialog').close();
@@ -479,6 +510,6 @@ $('#addCatBtn').onclick=()=>{const v=$('#newCatInput').value.trim();if(!v)return
  state.categories.splice(state.categories.indexOf('Autres'),0,v);$('#newCatInput').value='';save();renderCats();toast('Catégorie ajoutée')};
 $('#themeBtn').onclick=()=>{document.body.classList.toggle('light');localStorage.setItem('inventaire-theme',document.body.classList.contains('light')?'light':'dark')};
 $('#itemDialog').addEventListener('close',()=>{if(!$('#editId').value){$('#itemForm').reset()}});
-(async()=>{try{seed=await loadSeed();const raw=localStorage.getItem(STORE);if(raw&&JSON.parse(raw).seedVersion!==seed.version){localStorage.setItem(STORE+'-ancienne-liste',raw);localStorage.removeItem(STORE)}const raw2=localStorage.getItem(STORE);if(raw2){const d=JSON.parse(raw2);state={items:Array.isArray(d.items)?d.items:seed.items.map(x=>({...x})),zones:Array.isArray(d.zones)?d.zones:[...seed.zones],history:Array.isArray(d.history)?d.history:[],categories:Array.isArray(d.categories)?d.categories:null,magPlaces:Array.isArray(d.magPlaces)?d.magPlaces:null,magasin:Array.isArray(d.magasin)?d.magasin:null,vslInfo:Array.isArray(d.vslInfo)?d.vslInfo:null,vslGroups:Array.isArray(d.vslGroups)?d.vslGroups:null,vslSeeded:!!d.vslSeeded}}else{state={items:seed.items.map(x=>({...x})),zones:[...seed.zones],history:[]}}dropZone('A3 - SS/C');fixNames();ensureCats();save();if(localStorage.getItem('inventaire-theme')==='light')document.body.classList.add('light');initFilters();render();if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});}catch(e){document.querySelector('main').innerHTML='<div class="empty">Impossible de charger les données initiales. Vérifie que le fichier inventory-seed.json est présent avec l’application.</div>';console.error(e)}})();
+(async()=>{try{seed=await loadSeed();const raw=localStorage.getItem(STORE);if(raw&&JSON.parse(raw).seedVersion!==seed.version){localStorage.setItem(STORE+'-ancienne-liste',raw);localStorage.removeItem(STORE)}const raw2=localStorage.getItem(STORE);if(raw2){const d=JSON.parse(raw2);state={items:Array.isArray(d.items)?d.items:seed.items.map(x=>({...x})),zones:Array.isArray(d.zones)?d.zones:[...seed.zones],history:Array.isArray(d.history)?d.history:[],categories:Array.isArray(d.categories)?d.categories:null,magPlaces:Array.isArray(d.magPlaces)?d.magPlaces:null,magasin:Array.isArray(d.magasin)?d.magasin:null,vslInfo:Array.isArray(d.vslInfo)?d.vslInfo:null,vslGroups:Array.isArray(d.vslGroups)?d.vslGroups:null,vslSeeded:!!d.vslSeeded,ambInfo:Array.isArray(d.ambInfo)?d.ambInfo:null}}else{state={items:seed.items.map(x=>({...x})),zones:[...seed.zones],history:[]}}dropZone('A3 - SS/C');fixNames();ensureCats();save();if(localStorage.getItem('inventaire-theme')==='light')document.body.classList.add('light');initFilters();render();if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});}catch(e){document.querySelector('main').innerHTML='<div class="empty">Impossible de charger les données initiales. Vérifie que le fichier inventory-seed.json est présent avec l’application.</div>';console.error(e)}})();
 
 $('#closeTransferBtn').onclick=()=>$('#transferDialog').close();$('#cancelTransferBtn').onclick=()=>$('#transferDialog').close();

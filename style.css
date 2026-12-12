@@ -87,3 +87,8 @@ button{cursor:pointer}
 .chip.active{background:var(--accent);color:#06241a;border-color:var(--accent)}.chip.active b{color:#06241a}
 .tag{font-style:normal;font-size:.62rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;padding:2px 6px;border-radius:6px;background:var(--surface2);color:var(--accent);margin-right:4px}
 .tag.vsl{color:#f3c969}.tag.mag{color:#8ab4ff}
+
+.veh-infos .veh-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:.82rem}
+.veh-infos small{color:var(--muted)}
+.change-line{display:flex;gap:8px;align-items:center;font-size:.82rem;padding:5px 0;border-top:1px solid var(--line)}
+.change-line span{flex:1;color:var(--muted)}.change-line i{font-style:normal;color:var(--accent)}

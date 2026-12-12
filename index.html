@@ -3,21 +3,21 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101923"><meta name="description" content="Gestion locale du matériel des ambulances, contrôles, transferts et sauvegardes.">
-  <link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="style.css?v=19">
   <title>Inventaire Ambulance</title>
 </head>
 <body>
   <header class="topbar"><div><div class="eyebrow">GESTION DU MATÉRIEL</div><h1>Inventaire <span>Ambulance</span></h1></div><div class="topbar-actions"><button id="themeBtn" class="icon-btn" aria-label="Changer de thème" title="Changer de thème">◐</button><button id="settingsBtn" class="icon-btn" aria-label="Réglages" title="Réglages (catégories, sauvegarde)">⚙</button></div></header>
   <main>
     <nav class="tabs" aria-label="Navigation">
-      <button class="tab active" data-tab="inventory">Inventaire</button>
+      <button class="tab active" data-tab="inventory">Véhicule</button>
       <button class="tab" data-tab="magasin">Magasin</button>
       <button class="tab" data-tab="alerts">Alertes</button>
       <button class="tab" data-tab="history">Historique</button>
     </nav>
     <section id="inventory" class="panel active">
       <div class="section-head"><div><div class="eyebrow">PAR VÉHICULE ET COMPARTIMENT</div><h2>Matériel</h2></div><button class="primary" id="addItemBtn">＋ Ajouter</button></div>
-      <div class="mode-switch"><button type="button" class="seg active" id="modeAmb">🚑 Ambulance</button><button type="button" class="seg" id="modeVsl">🚐 VSL / Taxi</button></div>
+      <div class="mode-switch"><button type="button" class="seg active" id="modeAmb">🚑 Ambulance</button><button type="button" class="seg" id="modeVsl">🚕 VSL / Taxi</button></div>
       <div class="filters">
         <label>Ambulance<select id="vehicleFilter"></select></label>
         <label id="zoneRow">Zone<select id="zoneFilter"></select></label>
@@ -36,10 +36,10 @@
       <div id="alertGroups"></div>
     </section>
     <section id="history" class="panel">
-      <div class="section-head"><div><div class="eyebrow">TRAÇABILITÉ DES MOUVEMENTS</div><h2>Historique des transferts</h2></div><button class="secondary" id="clearHistoryBtn">Effacer</button></div>
+      <div class="section-head"><div><div class="eyebrow">TRAÇABILITÉ DES MOUVEMENTS</div><h2>Historique</h2></div><button class="secondary" id="clearHistoryBtn">Effacer</button></div>
       <div id="historyFilters"></div>
       <div id="historyList"></div>
-      <p class="muted small">Les transferts entre véhicules (ambulances, VSL/Taxi) et depuis le magasin sont historisés. Supprimer une entrée ne modifie pas les stocks déjà transférés.</p>
+      <p class="muted small">Les transferts (ambulances, VSL/Taxi, magasin) et les modifications de quantité ou de date sont historisés. Supprimer une entrée ne modifie pas les stocks déjà transférés.</p>
     </section>
   </main>
   <dialog id="itemDialog">
@@ -63,9 +63,9 @@
   </dialog>
   <dialog id="settingsDialog">
     <div class="dialog-form">
-      <div class="dialog-head"><div><div class="eyebrow">RÉGLAGES</div><h2>Catégories et sauvegarde</h2></div><button type="button" class="icon-btn" id="closeSettingsBtn" aria-label="Fermer">×</button></div>
+      <div class="dialog-head"><div><div class="eyebrow">RÉGLAGES · VERSION 19</div><h2>Catégories et sauvegarde</h2></div><button type="button" class="icon-btn" id="closeSettingsBtn" aria-label="Fermer">×</button></div>
       <div class="form-card">
-        <h3>Catégories de l’inventaire</h3><p class="muted">Ces catégories sont proposées quand vous ajoutez ou modifiez un matériel. Supprimer une catégorie déplace son matériel dans « Autres ».</p>
+        <h3>Catégories des ambulances</h3><p class="muted">Ces catégories sont proposées quand vous ajoutez ou modifiez un matériel. Supprimer une catégorie déplace son matériel dans « Autres ».</p>
         <div id="catList"></div>
         <div class="cat-add"><input id="newCatInput" placeholder="Nouvelle catégorie"><button type="button" class="primary" id="addCatBtn">Ajouter</button></div>
       </div>
@@ -106,7 +106,7 @@
   <dialog id="vslDialog">
     <div class="dialog-form">
       <div class="dialog-head"><div><div class="eyebrow">VSL / TAXI</div><h2 id="vslTitle">Véhicule</h2></div><button type="button" class="icon-btn" id="vslClose" aria-label="Fermer">×</button></div>
-      <input type="hidden" id="vslOrig">
+      <input type="hidden" id="vslOrig"><input type="hidden" id="vslKind" value="vsl">
       <label>Nom du véhicule<input id="vslId" placeholder="Ex. : V6"></label>
       <label>Immatriculation<input id="vslPlate"></label>
       <label>Téléphone<input id="vslTel" type="tel"></label>
@@ -133,5 +133,5 @@
     </form>
   </dialog>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js"></script>
+  <script src="app.js?v=19"></script>
 </body></html>
