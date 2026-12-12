@@ -17,9 +17,10 @@
     </nav>
     <section id="inventory" class="panel active">
       <div class="section-head"><div><div class="eyebrow">PAR VÉHICULE ET COMPARTIMENT</div><h2>Matériel</h2></div><button class="primary" id="addItemBtn">＋ Ajouter</button></div>
+      <div class="mode-switch"><button type="button" class="seg active" id="modeAmb">🚑 Ambulance</button><button type="button" class="seg" id="modeVsl">🚐 VSL / Taxi</button></div>
       <div class="filters">
         <label>Ambulance<select id="vehicleFilter"></select></label>
-        <label>Zone<select id="zoneFilter"></select></label>
+        <label id="zoneRow">Zone<select id="zoneFilter"></select></label>
         <label class="search-label">Recherche<input id="searchInput" type="search" placeholder="Nom du matériel…"></label>
       </div>
             <div id="inventoryList"></div>
@@ -31,12 +32,14 @@
     </section>
     <section id="alerts" class="panel">
       <div class="section-head"><div><div class="eyebrow">ÉTAT DU PARC</div><h2>Alertes</h2></div></div>
+      <div id="alertFilters"></div>
       <div id="alertGroups"></div>
     </section>
     <section id="history" class="panel">
       <div class="section-head"><div><div class="eyebrow">TRAÇABILITÉ DES MOUVEMENTS</div><h2>Historique des transferts</h2></div><button class="secondary" id="clearHistoryBtn">Effacer</button></div>
+      <div id="historyFilters"></div>
       <div id="historyList"></div>
-      <p class="muted small">Seuls les transferts entre ambulances sont historisés. Supprimer une entrée ne modifie pas les stocks déjà transférés.</p>
+      <p class="muted small">Les transferts entre véhicules (ambulances, VSL/Taxi) et depuis le magasin sont historisés. Supprimer une entrée ne modifie pas les stocks déjà transférés.</p>
     </section>
   </main>
   <dialog id="itemDialog">
@@ -44,9 +47,12 @@
       <div class="dialog-head"><div><div class="eyebrow">FICHE MATÉRIEL</div><h2 id="dialogTitle">Modifier le matériel</h2></div><button type="button" class="icon-btn" id="closeItemBtn" aria-label="Fermer">×</button></div>
       <input type="hidden" id="editId">
       <label>Désignation<input id="itemName" required></label>
-      <div class="form-row"><label>Ambulance / zone<select id="itemVehicle" required></select></label><label>Catégorie<select id="itemCategory"></select></label></div>
+      <div class="form-row"><label>Véhicule<select id="itemVeh"></select></label><label id="itemZoneRow">Zone<select id="itemZone"></select></label></div>
+      <input type="hidden" id="itemVehicle">
+      <label>Catégorie<select id="itemCategory"></select></label>
       <div class="form-row"><label>Quantité ARS<input id="itemRequired" type="number" min="0" step="1" value="0"></label><label>Quantité réelle<input id="itemActual" type="number" min="0" step="1" value="0"></label></div>
       <label>Date de péremption<input id="itemExpiry" type="date"></label>
+      <label>Remarque<input id="itemNote" placeholder="Ex. : à vérifier"></label>
       <label>Emplacement<input id="itemLocation" placeholder="Emplacement librement modifiable"></label>
       <div class="form-row"><label>Famille de variantes<select id="itemFamily"><option value="">Aucune</option></select></label><label>Variante<input id="itemVariant" list="variantList" placeholder="Ex. : XXL, Jaune, Size 6" disabled><datalist id="variantList"></datalist></label></div>
       <label class="checkline"><input id="itemNonOp" type="checkbox"> Matériel présent mais <strong>non opérationnel</strong></label>
@@ -67,6 +73,11 @@
         <h3>Catégories du magasin</h3><p class="muted">Ce sont les groupes de la rubrique Magasin (armoires, étagères…). Supprimer une catégorie déplace son matériel dans « Autres ».</p>
         <div id="magCatList"></div>
         <div class="cat-add"><input id="newMagCatInput" placeholder="Nouvelle catégorie du magasin"><button type="button" class="primary" id="addMagCatBtn">Ajouter</button></div>
+      </div>
+      <div class="form-card">
+        <h3>Catégories des VSL / Taxi</h3><p class="muted">Groupes de la liste VSL/Taxi (sac de secours, boîtes, poches…). Supprimer une catégorie déplace son matériel dans « Autres ».</p>
+        <div id="vslCatList"></div>
+        <div class="cat-add"><input id="newVslCatInput" placeholder="Nouvelle catégorie VSL / Taxi"><button type="button" class="primary" id="addVslCatBtn">Ajouter</button></div>
       </div>
 <div class="form-card">
         <h3>Exporter une sauvegarde</h3><p class="muted">Enregistre l'inventaire, les signalements et l'historique des transferts dans un fichier JSON sur ton appareil.</p>
@@ -92,13 +103,25 @@
       <div class="dialog-actions"><button type="button" class="danger-outline" id="magDelete">Supprimer</button><span></span><button type="button" class="secondary" id="magCancel">Annuler</button><button type="button" class="primary" id="magSave">Enregistrer</button></div>
     </div>
   </dialog>
+  <dialog id="vslDialog">
+    <div class="dialog-form">
+      <div class="dialog-head"><div><div class="eyebrow">VSL / TAXI</div><h2 id="vslTitle">Véhicule</h2></div><button type="button" class="icon-btn" id="vslClose" aria-label="Fermer">×</button></div>
+      <input type="hidden" id="vslOrig">
+      <label>Nom du véhicule<input id="vslId" placeholder="Ex. : V6"></label>
+      <label>Immatriculation<input id="vslPlate"></label>
+      <label>Téléphone<input id="vslTel" type="tel"></label>
+      <label>Contrôle technique<input id="vslCt" type="date"></label>
+      <div class="dialog-actions"><span></span><span></span><button type="button" class="secondary" id="vslCancel">Annuler</button><button type="button" class="primary" id="vslSave">Enregistrer</button></div>
+    </div>
+  </dialog>
   <dialog id="transferDialog">
     <form id="transferFormModal" class="dialog-form">
       <div class="dialog-head"><div><div class="eyebrow">MOUVEMENT DE STOCK</div><h2>Transférer le matériel</h2></div><button type="button" class="icon-btn" id="closeTransferBtn" aria-label="Fermer">×</button></div>
       <input type="hidden" id="transferSourceId">
       <div id="transferMaterialLabel" class="hint"></div>
+      <label id="transferFleetRow">Destination<select id="transferFleet"><option value="amb">Ambulance</option><option value="vsl">VSL / Taxi</option></select></label>
       <div class="form-row"><label>Quantité<input id="transferQtyModal" type="number" min="1" step="1" value="1" required></label><label>Ambulance d’arrivée<select id="transferDestVehicle" required></select></label></div>
-      <label>Zone d’arrivée<select id="transferDestZone" required></select></label>
+      <label id="transferZoneRow">Zone d’arrivée<select id="transferDestZone" required></select></label>
       <label>Ligne de destination<select id="transferDestLine"></select></label>
       <label id="transferMergeRow">Si le matériel existe déjà<select id="transferMerge"><option value="merge">Ajouter à la ligne existante</option><option value="separate">Créer une ligne séparée (dates différentes)</option></select></label>
       <label id="transferCatRow">Catégorie de la nouvelle ligne<select id="transferCategory"></select></label>
