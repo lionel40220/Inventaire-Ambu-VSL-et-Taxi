@@ -71,7 +71,8 @@ const _numSort=(a,b)=>a.localeCompare(b,'fr',{numeric:true});
 function vslNames(){return [...new Set([...(state.vslInfo||[]).map(v=>v.id),...vslItems().map(i=>i.vehicle)])].sort(_numSort)}
 const ZONE_LABELS=[['C','C · Cellule'],['SS','SS · Sacs de secours'],['T','T · Tiroirs']];
 function fillOpts(sel,pairs){sel.innerHTML=pairs.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('')}
-function ambulanceNames(){return [...new Set([...(state.ambInfo||[]).map(v=>v.id),...ambItems().map(i=>i.vehicle.split(' - ')[0])])].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true}))}
+const vehCmp=(a,b)=>{const ba=String(a).split(' - ')[0],bb=String(b).split(' - ')[0],ra=/^AG/i.test(ba)?0:1,rb=/^AG/i.test(bb)?0:1;return ra-rb||ba.localeCompare(bb,'fr',{numeric:true})||String(a).localeCompare(String(b),'fr',{numeric:true})};
+function ambulanceNames(){return [...new Set([...(state.ambInfo||[]).map(v=>v.id),...ambItems().map(i=>i.vehicle.split(' - ')[0])])].sort(vehCmp)}
 function zonesFor(vehicle){return [...new Set(ambItems().filter(i=>i.vehicle.split(' - ')[0]===vehicle).map(i=>i.vehicle))].sort()}
 function fillSelect(sel,values,first){sel.innerHTML=(first?`<option value="">${esc(first)}</option>`:'')+values.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('')}
 function initFilters(){
@@ -120,7 +121,7 @@ const _coll=new Intl.Collator('fr');
 const nameKey=n=>norm(n).replace(/[^a-z0-9]+/g,' ').trim();
 function makeEntities(items){
  const info=new Map(items.map(i=>[i.id,familyInfo(i)]));
- const sorted=[...items].sort((a,b)=>_coll.compare(a.vehicle,b.vehicle)||_coll.compare(a.category,b.category)||_coll.compare(a.name,b.name));
+ const sorted=[...items].sort((a,b)=>vehCmp(a.vehicle,b.vehicle)||_coll.compare(a.category,b.category)||_coll.compare(a.name,b.name));
  const groups=new Map(),order=[];
  for(const item of sorted){
   const inf=info.get(item.id);
@@ -143,8 +144,9 @@ function itemLine(i,label,opts={}){
  return `<div class="variant-row">${btns(i)}<div class="variant-info">${label===false?'':`<strong>${esc(label||i.name)}</strong>`}<span>${itemMeta(i,opts)}</span>${i.defect?`<span class="defect-text">Défaut : ${esc(i.defect)}</span>`:''}</div></div>`;
 }
 function familyRows(e){return familyVariants(e.family,e.items).map(v=>{const rows=e.items.filter(i=>variantName(i,e.family)===v);return rows.length?rows.map(i=>itemLine(i,v)).join(''):isVsl(e.items[0])?'':`<div class="variant-row"><div class="variant-info"><strong>${esc(v)}</strong><span>Réel 0 · aucun stock</span></div></div>`}).join('')+e.items.filter(i=>!variantName(i,e.family)).map(i=>itemLine(i,'Variante non renseignée')).join('')}
+const entBadge=e=>{const keys=e.family?['item:'+e.items[0].id+':'+e.family.kind]:e.items.map(i=>'item:'+i.id);for(const k of keys){const b=listBadge(k);if(b)return ' '+b}return ''};
 function entityCard(e){
- const s=entitySummary(e.items,e.family,e.controlItems||[]),title=e.family?.name||e.items[0].name,hidePill=isVsl(e.items[0])&&['Date absente','Conforme (sans péremption)','À contrôler (sans péremption)'].includes(s.status),pill=hidePill?'':`<span class="pill ${badgeClass(s.status)}">${esc(s.status)}</span>`;
+ const s=entitySummary(e.items,e.family,e.controlItems||[]),title=e.family?.name||e.items[0].name,hidePill=isVsl(e.items[0])&&['Date absente','Conforme (sans péremption)','À contrôler (sans péremption)'].includes(s.status),pill=(hidePill?'':`<span class="pill ${badgeClass(s.status)}">${esc(s.status)}</span>`)+entBadge(e);
  if(!e.family&&e.items.length===1){const i=e.items[0];
   return `<article class="item-card single">${btns(i)}<div class="entity-main"><div class="item-name">${esc(title)} ${pill}</div><div class="item-meta">${itemMeta(i)}</div>${i.defect?`<div class="item-meta defect-text">Défaut : ${esc(i.defect)}</div>`:''}</div></article>`}
  const details=e.family?familyRows(e):e.items.map((i,k)=>itemLine(i,i.location||('Ligne '+(k+1)),{noLoc:true})).join('');
@@ -205,7 +207,14 @@ function renderInventory(){
  $('#inventoryList').querySelectorAll('details.cat-group').forEach(d=>d.addEventListener('toggle',()=>{openCats.set(d.dataset.key,d.open);if(d.open&&!d.querySelector('.item-card')){d.insertAdjacentHTML('beforeend',(catData.get(d.dataset.key)||[]).map(entityCard).join(''));bindItemActions(d)}}));
  bindItemActions($('#inventoryList'));
 }
-function alertCard(i,tag){return `<article class="alert-card"><div class="item-top"><div><div class="item-name">${esc(displayItemName(i))}</div><div class="item-meta">${isVsl(i)?'VSL / Taxi':'Ambulance'} · ${esc(i.vehicle)} · ${esc(i.location||'Emplacement non renseigné')}<br>Présent : ${Number(i.actual)||0}${i.required?' / '+i.required+' requis':''} ${i.expiry?'· Péremption : '+dateFR(i.expiry):''}</div>${i.defect?`<div class="item-meta">Défaut : ${esc(i.defect)}</div>`:''}</div><button class="small-btn" data-edit="${esc(i.id)}">Ouvrir</button></div><span class="pill ${badgeClass(tag)}">${esc(tag)}</span></article>`}
+const alertIndex=new Map();
+const LIST_LABEL={urgent:'Achat urgent',later:'En attente',hidden:'Alerte masquée'};
+const LIST_ICON={urgent:'🛒',later:'⏳',hidden:'🔕'};
+const keyOfItem=i=>'item:'+i.id+(i._fam?':'+i._fam:'');
+const shopOf=key=>(state.shopping||[]).find(x=>x.key===key);
+const listBadge=key=>{const e=shopOf(key);return e?`<span class="pill info list-badge">${LIST_ICON[e.list]} ${LIST_LABEL[e.list]}</span>`:''};
+const listBtn=key=>`<button class="small-btn" data-lk="${esc(key)}">Liste</button>`;
+function alertCard(i,tag){const key=keyOfItem(i);alertIndex.set(key,{key,name:displayItemName(i),vehicle:i.vehicle,src:isVsl(i)?'vsl':'amb',reason:tag,qty:Number(i.actual)||0,expiry:i.expiry||null,itemId:i.id});return `<article class="alert-card"><div class="item-top"><div><div class="item-name">${esc(displayItemName(i))}</div><div class="item-meta">${isVsl(i)?'VSL / Taxi':'Ambulance'} · ${esc(i.vehicle)} · ${esc(i.location||'Emplacement non renseigné')}<br>Présent : ${Number(i.actual)||0}${i.required?' / '+i.required+' requis':''} ${i.expiry?'· Péremption : '+dateFR(i.expiry):''}</div>${i.defect?`<div class="item-meta">Défaut : ${esc(i.defect)}</div>`:''}</div><div class="alert-btns"><button class="small-btn" data-edit="${esc(i.id)}">Ouvrir</button>${listBtn(key)}</div></div><span class="pill ${badgeClass(tag)}">${esc(tag)}</span> ${listBadge(key)}</article>`}
 
 function vslInfoOf(id){return (state.vslInfo||[]).find(v=>v.id===id)||{id}}
 const AMB_ADD='<div style="margin-top:12px"><button type="button" class="secondary" id="addAmbVehBtn">＋ Ajouter une ambulance</button></div>';
@@ -268,7 +277,7 @@ const ALERT_SRC=[['amb','Ambulances'],['vsl','VSL / Taxi'],['mag','Magasin']];
 function alertSets(list,isV){
  const source=effectiveInventoryItems(list),normal=source.filter(i=>!familyInfo(i)),groups=makeEntities(list).filter(e=>e.family);
  const sum=e=>entitySummary(e.items,e.family,e.controlItems||[]);
- const familyAlert=e=>{const s=sum(e);return {...e.items[0],name:e.family.name,actual:s.qty,required:isV?0:e.family.required,vehicle:e.vehicle,expiry:s.expiry,nonOperational:e.items.some(i=>i.nonOperational),defect:e.items.find(i=>i.defect)?.defect||''}};
+ const familyAlert=e=>{const s=sum(e);return {...e.items[0],_fam:e.family.kind,name:e.family.name,actual:s.qty,required:isV?0:e.family.required,vehicle:e.vehicle,expiry:s.expiry,nonOperational:e.items.some(i=>i.nonOperational),defect:e.items.find(i=>i.defect)?.defect||''}};
  return {
   nonop:[...normal.filter(i=>i.nonOperational).map(i=>[i,'Non opérationnel']),...groups.flatMap(e=>e.items.filter(i=>i.nonOperational).map(i=>[i,'Non opérationnel']))],
   expired:[...normal.filter(i=>dateStatus(i)==='Périmé').map(i=>[i,'Périmé']),...groups.filter(e=>sum(e).status==='Périmé').map(e=>[familyAlert(e),'Périmé'])],
@@ -283,21 +292,66 @@ function magAlertSets(){
  state.magasin.forEach(m=>{const st=magStatus(m);if(st==='Périmé')ex.push([m,st]);else if(st==='Date courte')sh.push([m,st]);if(m.qty===0)mi.push([m,'Rupture'])});
  return {nonop:[],expired:ex,short:sh,absent:mi,missing:[],check:[]};
 }
-function magAlertCard(m,tag){return `<article class="alert-card"><div class="item-top"><div><div class="item-name">${esc(m.name)}</div><div class="item-meta">Magasin · ${esc(m.place)}<br>Qté : ${m.qty==null?'—':m.qty}${m.expiryRaw?' · Péremption : '+esc(m.expiryRaw):''}</div></div><button class="small-btn" data-magedit="${esc(m.id)}">Ouvrir</button></div><span class="pill ${tag==='Rupture'?'bad':badgeClass(tag)}">${esc(tag)}</span></article>`}
+function magAlertCard(m,tag){const key='mag:'+m.id;alertIndex.set(key,{key,name:m.name,vehicle:m.place,src:'mag',reason:tag,qty:m.qty==null?null:m.qty,expiry:m.expiry||null,itemId:m.id});return `<article class="alert-card"><div class="item-top"><div><div class="item-name">${esc(m.name)}</div><div class="item-meta">Magasin · ${esc(m.place)}<br>Qté : ${m.qty==null?'—':m.qty}${m.expiryRaw?' · Péremption : '+esc(m.expiryRaw):''}</div></div><div class="alert-btns"><button class="small-btn" data-magedit="${esc(m.id)}">Ouvrir</button>${listBtn(key)}</div></div><span class="pill ${tag==='Rupture'?'bad':badgeClass(tag)}">${esc(tag)}</span> ${listBadge(key)}</article>`}
+let alertView='alerts';
+const SRC_LABEL={amb:'Ambulance',vsl:'VSL / Taxi',mag:'Magasin'};
 function renderAlerts(){
- const S={amb:alertSets(ambItems(),false),vsl:alertSets(vslItems(),true),mag:magAlertSets()};
+ alertIndex.clear();
+ const hiddenKeys=new Set((state.shopping||[]).filter(x=>x.list==='hidden').map(x=>x.key));
+ const strip=(src,sets)=>{const o={};for(const k in sets)o[k]=sets[k].filter(([i])=>!hiddenKeys.has(src==='mag'?'mag:'+i.id:keyOfItem(i)));return o};
+ const S={amb:strip('amb',alertSets(ambItems(),false)),vsl:strip('vsl',alertSets(vslItems(),true)),mag:strip('mag',magAlertSets())};
  const cnt=(src,type)=>(src==='all'?['amb','vsl','mag']:[src]).reduce((n,k)=>n+(type==='all'?ALERT_TYPES.reduce((m,t)=>m+S[k][t[0]].length,0):S[k][type].length),0);
  const chip=(attr,val,label,n,on)=>`<button type="button" class="chip${on?' active':''}" data-${attr}="${val}">${label} <b>${n}</b></button>`;
- $('#alertFilters').innerHTML=`<div class="chip-row"><span class="chip-label">Matériel</span>${chip('asrc','all','Tous',cnt('all',alertType),alertSrc==='all')}${ALERT_SRC.map(([k,l])=>chip('asrc',k,l,cnt(k,alertType),alertSrc===k)).join('')}</div><div class="chip-row"><span class="chip-label">Type</span>${chip('atype','all','Toutes',cnt(alertSrc,'all'),alertType==='all')}${ALERT_TYPES.map(([k,,l])=>chip('atype',k,l,cnt(alertSrc,k),alertType===k)).join('')}</div>`;
+ const L=l=>(state.shopping||[]).filter(x=>x.list===l).length;
+ let top=`<div class="chip-row"><span class="chip-label">Affichage</span>${chip('aview','alerts','Alertes',cnt('all','all'),alertView==='alerts')}${chip('aview','urgent','🛒 Urgent',L('urgent'),alertView==='urgent')}${chip('aview','later','⏳ En attente',L('later'),alertView==='later')}${chip('aview','hidden','🔕 Masquées',L('hidden'),alertView==='hidden')}</div>`;
+ if(alertView==='alerts')top+=`<div class="chip-row"><span class="chip-label">Matériel</span>${chip('asrc','all','Tous',cnt('all',alertType),alertSrc==='all')}${ALERT_SRC.map(([k,l])=>chip('asrc',k,l,cnt(k,alertType),alertSrc===k)).join('')}</div><div class="chip-row"><span class="chip-label">Type</span>${chip('atype','all','Toutes',cnt(alertSrc,'all'),alertType==='all')}${ALERT_TYPES.map(([k,,l])=>chip('atype',k,l,cnt(alertSrc,k),alertType===k)).join('')}</div>`;
+ $('#alertFilters').innerHTML=top;
+ $('#alertFilters').querySelectorAll('[data-aview]').forEach(b=>b.onclick=()=>{alertView=b.dataset.aview;renderAlerts()});
  $('#alertFilters').querySelectorAll('[data-asrc]').forEach(b=>b.onclick=()=>{alertSrc=b.dataset.asrc;renderAlerts()});
  $('#alertFilters').querySelectorAll('[data-atype]').forEach(b=>b.onclick=()=>{alertType=b.dataset.atype;renderAlerts()});
+ if(alertView!=='alerts'){
+  const list=(state.shopping||[]).filter(x=>x.list===alertView).sort((a,b)=>a.since.localeCompare(b.since));
+  const old=x=>(Date.now()-new Date(x.since))/864e5>=30;
+  $('#alertGroups').innerHTML=`<div class="group-title"><span>${LIST_ICON[alertView]} ${alertView==='urgent'?'À acheter d’urgence':alertView==='later'?'À acheter plus tard':'Alertes masquées'}</span><span>${list.length}</span></div>`+(list.length?list.map(x=>`<article class="alert-card"><div class="item-top"><div><div class="item-name">${esc(x.name)}</div><div class="item-meta">${SRC_LABEL[x.src]} · ${esc(x.vehicle)}${x.qty==null?'':' · Qté : '+x.qty}${x.expiry?' · Péremption : '+dateFR(x.expiry):''}<br>Motif : ${esc(x.reason)} · Dans la liste depuis le ${new Date(x.since).toLocaleDateString('fr-FR')}</div></div><div class="alert-btns">${listBtn(x.key)}</div></div>${alertView==='later'&&old(x)?'<span class="pill warn">Plus d’un mois</span>':''}</article>`).join(''):'<div class="empty">Aucun matériel dans cette liste.</div>');
+  $('#alertGroups').querySelectorAll('[data-lk]').forEach(b=>b.onclick=()=>openListDialog(b.dataset.lk));
+  return;
+ }
  const srcs=alertSrc==='all'?['amb','vsl','mag']:[alertSrc];
  $('#alertGroups').innerHTML=ALERT_TYPES.filter(([k])=>alertType==='all'||alertType===k).map(([k,title])=>{
   const cards=srcs.flatMap(sr=>S[sr][k].map(([i,t])=>sr==='mag'?magAlertCard(i,t):alertCard(i,t)));
   return `<div class="group-title"><span>${title}</span><span>${cards.length}</span></div>${cards.length?cards.join(''):'<div class="empty">Aucun élément.</div>'}`}).join('');
  bindItemActions($('#alertGroups'));
  $('#alertGroups').querySelectorAll('[data-magedit]').forEach(b=>b.onclick=()=>openMag(b.dataset.magedit));
+ $('#alertGroups').querySelectorAll('[data-lk]').forEach(b=>b.onclick=()=>openListDialog(b.dataset.lk));
 }
+let listKey=null,listSnap=null;
+function openListDialog(key){
+ const cur=shopOf(key);listKey=key;listSnap=cur||alertIndex.get(key);if(!listSnap)return;
+ $('#listTitle').textContent=listSnap.name;
+ $('#listInfo').textContent=`${SRC_LABEL[listSnap.src]} · ${listSnap.vehicle} · ${listSnap.reason}${cur?' — actuellement : '+LIST_LABEL[cur.list]:''}`;
+ $$('.list-opt').forEach(b=>b.classList.toggle('primary',!!cur&&cur.list===b.dataset.list));
+ $('#listRemove').style.display=cur?'':'none';$('#listDialog').showModal();
+}
+$$('.list-opt').forEach(b=>b.onclick=()=>{
+ if(!listSnap)return;const l=b.dataset.list,cur=shopOf(listKey);
+ if(cur){if(cur.list!==l){cur.list=l;cur.since=nowISO();cur.lastNotified=null}}
+ else state.shopping.push({id:uid(),key:listKey,list:l,since:nowISO(),lastNotified:null,name:listSnap.name,vehicle:listSnap.vehicle,src:listSnap.src,reason:listSnap.reason,qty:listSnap.qty,expiry:listSnap.expiry});
+ $('#listDialog').close();save();toast(l==='hidden'?'Alerte masquée : visible dans la liste « Masquées »':'Ajouté à la liste : '+LIST_LABEL[l]);
+});
+$('#listRemove').onclick=()=>{state.shopping=state.shopping.filter(x=>x.key!==listKey);$('#listDialog').close();save();toast('Retiré des listes')};
+$('#listClose').onclick=()=>$('#listDialog').close();
+/* rappel flottant : liste « En attente » depuis plus d'un mois, puis tous les 15 jours */
+function checkReminder(){
+ if(!state||!Array.isArray(state.shopping)||document.getElementById('reminderBox'))return;
+ const now=Date.now(),due=state.shopping.filter(x=>x.list==='later'&&(now-new Date(x.since))/864e5>=30&&(!x.lastNotified||(now-new Date(x.lastNotified))/864e5>=15));
+ if(!due.length)return;
+ const box=document.createElement('div');box.id='reminderBox';box.className='reminder';
+ box.innerHTML=`<div><b>⏳ Achats en attente</b><br>${due.length} matériel(s) attendent depuis plus d’un mois : ${esc(due.slice(0,3).map(x=>x.name).join(', '))}${due.length>3?'…':''}</div><div class="reminder-btns"><button type="button" class="small-btn" id="remView">Voir la liste</button><button type="button" class="small-btn" id="remOk">OK</button></div>`;
+ document.body.appendChild(box);
+ const done=()=>{due.forEach(x=>{x.lastNotified=nowISO()});box.remove();save()};
+ $('#remOk').onclick=done;$('#remView').onclick=()=>{done();alertView='later';activateTab('alerts')};
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkReminder()});setInterval(checkReminder,36e5);
 const seedMag=()=>(seed.magasin||[]).map(x=>({...x}));
 const magPlaces=()=>{if(!Array.isArray(state.magPlaces))state.magPlaces=[...(seed.magasinPlaces||[])];state.magasin.forEach(m=>{if(m.place&&!state.magPlaces.includes(m.place))state.magPlaces.push(m.place)});return state.magPlaces};
 function parseMagDates(txt){
@@ -384,7 +438,7 @@ function fixNames(){state.items.forEach(i=>{i.name=canonName(i.name)});(state.ma
 function dropZone(z){state.items=state.items.filter(i=>i.vehicle!==z);state.zones=state.zones.filter(x=>x!==z)}
 function ensureCats(){
  if(!state.vslSeeded){if(seed.vsl){state.items.push(...seed.vsl.items.map(x=>({...x})));state.vslInfo=seed.vsl.vehicles.map(x=>({...x}));state.vslGroups=[...seed.vsl.groups]}state.vslSeeded=true}
- if(!Array.isArray(state.ambInfo))state.ambInfo=[];if(!Array.isArray(state.vslInfo))state.vslInfo=[];if(!Array.isArray(state.vslGroups))state.vslGroups=['Matériel','Autres'];
+ if(!Array.isArray(state.ambInfo))state.ambInfo=[];if(!Array.isArray(state.shopping))state.shopping=[];if(!Array.isArray(state.vslInfo))state.vslInfo=[];if(!Array.isArray(state.vslGroups))state.vslGroups=['Matériel','Autres'];
  vslItems().forEach(i=>{if(i.category&&!state.vslGroups.includes(i.category))state.vslGroups.splice(Math.max(0,state.vslGroups.indexOf('Autres')),0,i.category)});
  if(!Array.isArray(state.magasin))state.magasin=seedMag();
  magPlaces();
@@ -527,7 +581,7 @@ $('#vehicleFilter').onchange=()=>{updateZoneFilter();renderInventory()};$('#zone
 $$('.tab').forEach(b=>b.onclick=()=>activateTab(b.dataset.tab));
 $('#clearHistoryBtn').onclick=()=>{if(confirm('Effacer tout l’historique des transferts ? Les transferts déjà effectués ne seront pas annulés.')){state.history=[];save();toast('Historique effacé')}};
 $('#exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify({...state,backupCreatedAt:nowISO(),formatVersion:2},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='sauvegarde-inventaire-ambulance-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(url);toast('Sauvegarde téléchargée')};
-$('#importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.items)||!Array.isArray(d.history))throw new Error('format');if(confirm('Remplacer les données actuelles par cette sauvegarde ?')){state={items:d.items,zones:d.zones||seed.zones,history:d.history,categories:d.categories||null,magPlaces:Array.isArray(d.magPlaces)?d.magPlaces:null,magasin:Array.isArray(d.magasin)?d.magasin:null,vslInfo:Array.isArray(d.vslInfo)?d.vslInfo:null,vslGroups:Array.isArray(d.vslGroups)?d.vslGroups:null,vslSeeded:!!d.vslSeeded,ambInfo:Array.isArray(d.ambInfo)?d.ambInfo:null};dropZone('A3 - SS/C');fixNames();ensureCats();save();initFilters();toast('Sauvegarde restaurée')}}catch(err){toast('Fichier de sauvegarde invalide.')}e.target.value=''};
+$('#importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.items)||!Array.isArray(d.history))throw new Error('format');if(confirm('Remplacer les données actuelles par cette sauvegarde ?')){state={items:d.items,zones:d.zones||seed.zones,history:d.history,categories:d.categories||null,magPlaces:Array.isArray(d.magPlaces)?d.magPlaces:null,magasin:Array.isArray(d.magasin)?d.magasin:null,vslInfo:Array.isArray(d.vslInfo)?d.vslInfo:null,vslGroups:Array.isArray(d.vslGroups)?d.vslGroups:null,vslSeeded:!!d.vslSeeded,ambInfo:Array.isArray(d.ambInfo)?d.ambInfo:null,shopping:Array.isArray(d.shopping)?d.shopping:null};dropZone('A3 - SS/C');fixNames();ensureCats();save();initFilters();toast('Sauvegarde restaurée')}}catch(err){toast('Fichier de sauvegarde invalide.')}e.target.value=''};
 $('#resetBtn').onclick=()=>{if(confirm('Réinitialiser l’application avec les données du fichier Excel ? Toutes les modifications et l’historique seront perdus.')){state={items:seed.items.map(x=>({...x})),zones:[...seed.zones],history:[]};ensureCats();save();initFilters();toast('Inventaire initial restauré')}};
 $('#itemFamily').innerHTML='<option value="">Aucune</option>'+FAMILY.map(f=>`<option value="${f.kind}">${esc(f.name)}</option>`).join('');$('#itemFamily').onchange=$('#itemVariant').oninput=syncVariantUI;$('#itemName').oninput=()=>{nameTouched=true};
 $('#cancelItemBtn').onclick=$('#closeItemBtn').onclick=()=>$('#itemDialog').close();
@@ -540,6 +594,7 @@ $('#addCatBtn').onclick=()=>{const v=$('#newCatInput').value.trim(),a=$('#newCat
  if(a)insertCat(state.categories,v);if(w)insertCat(state.vslGroups,v);$('#newCatInput').value='';save();renderCats();toast('Catégorie ajoutée')};
 $('#themeBtn').onclick=()=>{document.body.classList.toggle('light');localStorage.setItem('inventaire-theme',document.body.classList.contains('light')?'light':'dark')};
 $('#itemDialog').addEventListener('close',()=>{if(!$('#editId').value){$('#itemForm').reset()}});
-(async()=>{try{seed=await loadSeed();const raw=localStorage.getItem(STORE);if(raw&&JSON.parse(raw).seedVersion!==seed.version){localStorage.setItem(STORE+'-ancienne-liste',raw);localStorage.removeItem(STORE)}const raw2=localStorage.getItem(STORE);if(raw2){const d=JSON.parse(raw2);state={items:Array.isArray(d.items)?d.items:seed.items.map(x=>({...x})),zones:Array.isArray(d.zones)?d.zones:[...seed.zones],history:Array.isArray(d.history)?d.history:[],categories:Array.isArray(d.categories)?d.categories:null,magPlaces:Array.isArray(d.magPlaces)?d.magPlaces:null,magasin:Array.isArray(d.magasin)?d.magasin:null,vslInfo:Array.isArray(d.vslInfo)?d.vslInfo:null,vslGroups:Array.isArray(d.vslGroups)?d.vslGroups:null,vslSeeded:!!d.vslSeeded,ambInfo:Array.isArray(d.ambInfo)?d.ambInfo:null}}else{state={items:seed.items.map(x=>({...x})),zones:[...seed.zones],history:[]}}dropZone('A3 - SS/C');fixNames();ensureCats();save();if(localStorage.getItem('inventaire-theme')==='light')document.body.classList.add('light');initFilters();render();if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});}catch(e){document.querySelector('main').innerHTML='<div class="empty">Impossible de charger les données initiales. Vérifie que le fichier inventory-seed.json est présent avec l’application.</div>';console.error(e)}})();
+(async()=>{try{seed=await loadSeed();const raw=localStorage.getItem(STORE);if(raw&&JSON.parse(raw).seedVersion!==seed.version){localStorage.setItem(STORE+'-ancienne-liste',raw);localStorage.removeItem(STORE)}const raw2=localStorage.getItem(STORE);if(raw2){const d=JSON.parse(raw2);state={items:Array.isArray(d.items)?d.items:seed.items.map(x=>({...x})),zones:Array.isArray(d.zones)?d.zones:[...seed.zones],history:Array.isArray(d.history)?d.history:[],categories:Array.isArray(d.categories)?d.categories:null,magPlaces:Array.isArray(d.magPlaces)?d.magPlaces:null,magasin:Array.isArray(d.magasin)?d.magasin:null,vslInfo:Array.isArray(d.vslInfo)?d.vslInfo:null,vslGroups:Array.isArray(d.vslGroups)?d.vslGroups:null,vslSeeded:!!d.vslSeeded,ambInfo:Array.isArray(d.ambInfo)?d.ambInfo:null,shopping:Array.isArray(d.shopping)?d.shopping:null}}else{state={items:seed.items.map(x=>({...x})),zones:[...seed.zones],history:[]}}dropZone('A3 - SS/C');fixNames();ensureCats();save();if(localStorage.getItem('inventaire-theme')==='light')document.body.classList.add('light');initFilters();render();if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});}catch(e){document.querySelector('main').innerHTML='<div class="empty">Impossible de charger les données initiales. Vérifie que le fichier inventory-seed.json est présent avec l’application.</div>';console.error(e)}})();
 
 $('#closeTransferBtn').onclick=()=>$('#transferDialog').close();$('#cancelTransferBtn').onclick=()=>$('#transferDialog').close();
+setTimeout(checkReminder,2500);

@@ -113,6 +113,17 @@
       <div class="dialog-actions"><span></span><span></span><button type="button" class="secondary" id="vslCancel">Annuler</button><button type="button" class="primary" id="vslSave">Enregistrer</button></div>
     </div>
   </dialog>
+  <dialog id="listDialog">
+    <div class="dialog-form">
+      <div class="dialog-head"><div><div class="eyebrow">LISTE</div><h2 id="listTitle">Matériel</h2></div><button type="button" class="icon-btn" id="listClose" aria-label="Fermer">×</button></div>
+      <div id="listInfo" class="hint"></div>
+      <button type="button" class="primary list-opt" data-list="urgent">🛒 Achat urgent</button>
+      <button type="button" class="secondary list-opt" data-list="later">⏳ En attente (achat plus tard)</button>
+      <button type="button" class="secondary list-opt" data-list="hidden">🔕 Masquer l’alerte</button>
+      <p class="muted">« Masquer l’alerte » retire le matériel de la liste des alertes : il reste visible dans cette liste et dans son véhicule.</p>
+      <button type="button" class="danger-outline" id="listRemove">Retirer de toutes les listes</button>
+    </div>
+  </dialog>
   <dialog id="transferDialog">
     <form id="transferFormModal" class="dialog-form">
       <div class="dialog-head"><div><div class="eyebrow">MOUVEMENT DE STOCK</div><h2>Transférer le matériel</h2></div><button type="button" class="icon-btn" id="closeTransferBtn" aria-label="Fermer">×</button></div>

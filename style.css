@@ -113,3 +113,15 @@ summary .sum-right{display:flex;align-items:center;gap:10px}
 .add-cat{width:30px;height:30px;border-radius:50%;border:1px solid var(--accent);background:transparent;color:var(--accent);font-size:1.15rem;font-weight:800;line-height:1;padding:0;display:inline-flex;align-items:center;justify-content:center}
 .vsl-cat{display:flex;justify-content:space-between;align-items:center;font-size:.78rem;font-weight:800;color:var(--accent);margin:10px 0 2px}
 .veh-btn.add{border-style:dashed;border-color:var(--accent);color:var(--accent);padding:9px 16px;font-size:1rem}
+
+/* + sans cercle */
+.add-cat{width:auto;height:auto;border:none;border-radius:0;background:transparent;color:var(--accent);font-size:1.7rem;font-weight:700;line-height:1;padding:0 4px}
+/* catégories : boutons sur une seule ligne */
+.cat-actions{flex-wrap:nowrap;gap:5px}
+.cat-actions .chip,.cat-actions .small-btn{flex:1 1 auto;min-width:0;padding:7px 4px;font-size:.7rem;white-space:nowrap;text-align:center}
+/* alertes : liste */
+.alert-btns{display:flex;flex-direction:column;gap:5px}
+.list-opt{width:100%;margin:6px 0;padding:13px}
+.list-badge{margin-left:4px}
+.reminder{position:fixed;left:12px;right:12px;bottom:18px;z-index:50;background:var(--surface2);border:1px solid var(--accent);border-radius:14px;padding:12px 14px;box-shadow:0 8px 28px rgba(0,0,0,.45);display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:.85rem}
+.reminder-btns{display:flex;flex-direction:column;gap:6px}
