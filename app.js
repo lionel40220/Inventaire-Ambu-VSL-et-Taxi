@@ -76,11 +76,16 @@ function zonesFor(vehicle){return [...new Set(ambItems().filter(i=>i.vehicle.spl
 function fillSelect(sel,values,first){sel.innerHTML=(first?`<option value="">${esc(first)}</option>`:'')+values.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('')}
 function initFilters(){
  const vf=$('#vehicleFilter'),oldV=vf.value,names=invMode==='vsl'?vslNames():ambulanceNames();
- fillSelect(vf,['Tous',...names]);vf.value=names.includes(oldV)?oldV:'Tous';updateZoneFilter();
- vf.parentElement.firstChild.textContent=invMode==='vsl'?'Véhicule':'Ambulance';
+ fillSelect(vf,['Tous',...names]);vf.value=names.includes(oldV)?oldV:'Tous';updateZoneFilter();buildVehBar();vf.parentElement.style.display='none';
+ 
  $('#zoneRow').style.display=invMode==='vsl'?'none':'';
  $('#modeAmb').classList.toggle('active',invMode==='amb');$('#modeVsl').classList.toggle('active',invMode==='vsl');
  $('#searchInput').placeholder=invMode==='vsl'?'Nom du matériel VSL / Taxi…':'Nom du matériel…';
+}
+function buildVehBar(){
+ const vf=$('#vehicleFilter'),names=invMode==='vsl'?vslNames():ambulanceNames();
+ $('#vehBar').innerHTML=[['Tous','Vue d’ensemble'],...names.map(n=>[n,n])].map(([v,l])=>`<button type="button" class="veh-btn${vf.value===v?' active':''}${v==='Tous'?' overview':''}" data-veh="${esc(v)}">${esc(l)}</button>`).join('');
+ $('#vehBar').querySelectorAll('[data-veh]').forEach(b=>b.onclick=()=>{vf.value=b.dataset.veh;buildVehBar();renderInventory()});
 }
 function updateZoneFilter(){const z=$('#zoneFilter'),old=z.value;fillOpts(z,[['Toutes','Toutes'],...ZONE_LABELS]);z.value=['C','SS','T'].includes(old)?old:'Toutes'}
 function setMode(m){invMode=m;try{localStorage.setItem('inventaire-mode',m)}catch(e){}$('#searchInput').value='';initFilters();renderInventory()}
@@ -200,6 +205,7 @@ function alertCard(i,tag){return `<article class="alert-card"><div class="item-t
 function vslInfoOf(id){return (state.vslInfo||[]).find(v=>v.id===id)||{id}}
 function ambInfoBlock(veh){
  if(veh!=='Tous')return vehInfoHtml(ambInfoOf(veh),'amb');
+ return '';
  const rows=ambulanceNames().map(v=>{const inf=ambInfoOf(v);return `<div class="veh-row"><div><b>${esc(v)}</b>${inf.plate?' · '+esc(inf.plate):''}<br><small>${inf.tel?'Tél : '+esc(inf.tel)+' · ':''}CT : ${inf.ct?dateFR(inf.ct)+' '+ctPill(inf.ct):'non renseigné'}</small></div><button type="button" class="small-btn" data-vehinfo="${esc(v)}" data-kind="amb">Modifier</button></div>`}).join('');
  return `<details class="cat-group veh-infos"><summary><span>Plaques, téléphones et contrôles techniques</span><span>${ambulanceNames().length}</span></summary>${rows}</details>`;
 }
@@ -214,12 +220,12 @@ function renderVsl(){
  let html='';
  for(const v of vslNames()){
   if(veh!=='Tous'&&v!==veh)continue;const list=byV.get(v)||[];if(!list.length&&q)continue;
-  const inf=vslInfoOf(v),key='VSL||'+v,open=openCats.has(key)?openCats.get(key):(q!==''),cats=new Map();
+  const inf=vslInfoOf(v),key='VSL||'+v,open=openCats.has(key)?openCats.get(key):(q!==''||veh!=='Tous'),cats=new Map();
   list.sort((a,b)=>rank(a.category)-rank(b.category)||_coll.compare(a.family?.name||a.items[0].name,b.family?.name||b.items[0].name)).forEach(e=>(cats.get(e.category)||cats.set(e.category,[]).get(e.category)).push(e));
-  const info=vehInfoHtml(inf,'vsl');
+  const info='';
   html+=`<details class="cat-group" data-key="${esc(key)}"${open?' open':''}><summary><span>${esc(v)}${inf.plate?' · '+esc(inf.plate):''}</span><span>${list.length}</span></summary>${info}${[...cats].map(([c,l])=>`<div class="amb-title">${esc(c)}</div>${l.map(entityCard).join('')}`).join('')||'<div class="empty">Aucun matériel.</div>'}</details>`;
  }
- $('#inventoryList').innerHTML=(html||'<div class="empty">Aucun matériel ne correspond à ces filtres.</div>')+`<div style="margin-top:12px"><button type="button" class="secondary" id="addVslVehBtn">＋ Ajouter un véhicule</button></div>`;
+ $('#inventoryList').innerHTML=(veh!=='Tous'?vehInfoHtml(vslInfoOf(veh),'vsl'):'')+(html||'<div class="empty">Aucun matériel ne correspond à ces filtres.</div>')+`<div style="margin-top:12px"><button type="button" class="secondary" id="addVslVehBtn">＋ Ajouter un véhicule</button></div>`;
  $('#inventoryList').querySelectorAll('details.cat-group').forEach(d=>d.addEventListener('toggle',()=>openCats.set(d.dataset.key,d.open)));
  bindItemActions($('#inventoryList'));
  bindVehInfo();

@@ -92,3 +92,10 @@ button{cursor:pointer}
 .veh-infos small{color:var(--muted)}
 .change-line{display:flex;gap:8px;align-items:center;font-size:.82rem;padding:5px 0;border-top:1px solid var(--line)}
 .change-line span{flex:1;color:var(--muted)}.change-line i{font-style:normal;color:var(--accent)}
+
+.veh-bar{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
+.veh-bar::-webkit-scrollbar{display:none}
+.veh-btn{flex:0 0 auto;padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--text);font-weight:800;font-size:.85rem}
+.veh-btn.overview{border-color:var(--accent)}
+.veh-btn.active{background:var(--accent);color:#06241a;border-color:var(--accent)}
+.vsl-info{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:4px 0 10px}
