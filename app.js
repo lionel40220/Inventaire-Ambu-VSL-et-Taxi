@@ -84,7 +84,7 @@ function initFilters(){
 }
 function buildVehBar(){
  const vf=$('#vehicleFilter'),names=invMode==='vsl'?vslNames():ambulanceNames();
- $('#vehBar').innerHTML=names.map(n=>`<button type="button" class="veh-btn${vf.value===n?' active':''}" data-veh="${esc(n)}">${esc(n)}</button>`).join('');
+ $('#vehBar').innerHTML=names.map(n=>`<button type="button" class="veh-btn${vf.value===n?' active':''}" data-veh="${esc(n)}">${esc(n)}</button>`).join('')+`<button type="button" class="veh-btn add" id="vehAddBtn" aria-label="${invMode==='vsl'?'Ajouter un VSL / Taxi':'Ajouter une ambulance'}">＋</button>`;$('#vehAddBtn').onclick=()=>openVslVeh(null,invMode);
  $('#vehBar').querySelectorAll('[data-veh]').forEach(b=>b.onclick=()=>{vf.value=vf.value===b.dataset.veh?'Tous':b.dataset.veh;buildVehBar();renderInventory()});
 }
 function buildZoneBar(){
@@ -183,10 +183,10 @@ function renderInventory(){
    h2+=`<div class="group-title zone-title"><span>${esc(ZONE_NAMES[zc]||zc)}</span><span>${total} matériel(s)</span></div>`;
    for(const c of [...cm.keys()].sort((a,b)=>catRank(zc,a)-catRank(zc,b)||cmp(a,b))){
     const list=[...cm.get(c).values()].sort((a,b)=>cmp(a.title,b.title)),key='ALL||'+zc+'||'+c,open=openCats.has(key)?openCats.get(key):(q!=='');catData.set(key,list);
-    h2+=`<details class="cat-group" data-key="${esc(key)}"${open?' open':''}><summary><span>${esc(c)}</span><span>${list.length}</span></summary>${open?list.map(aggCard).join(''):''}</details>`;
+    h2+=`<details class="cat-group" data-key="${esc(key)}"${open?' open':''}>${sumHtml(c,list.length,'',zc)}${open?list.map(aggCard).join(''):''}</details>`;
    }
   }
-  $('#inventoryList').innerHTML=ambInfoBlock(veh)+(h2||'<div class="empty">Aucun matériel ne correspond à ces filtres.</div>')+AMB_ADD;bindVehInfo();
+  $('#inventoryList').innerHTML=ambInfoBlock(veh)+(h2||EMPTY_ADD);bindVehInfo();bindAddCat($('#inventoryList'));
   $('#inventoryList').querySelectorAll('details.cat-group').forEach(d=>d.addEventListener('toggle',()=>{openCats.set(d.dataset.key,d.open);if(d.open&&!d.querySelector('.item-card')){d.insertAdjacentHTML('beforeend',(catData.get(d.dataset.key)||[]).map(aggCard).join(''));bindItemActions(d)}}));
   bindItemActions($('#inventoryList'));return;
  }
@@ -198,10 +198,10 @@ function renderInventory(){
   html+=`<div class="group-title zone-title"><span>${esc(base)} · ${esc(ZONE_NAMES[zc]||zc)}</span><span>${total} matériel(s)</span></div>`;
   for(const [c,list] of cats){
    const key=zv+'||'+c,open=openCats.has(key)?openCats.get(key):(q!=='');catData.set(key,list);
-   html+=`<details class="cat-group" data-key="${esc(key)}"${open?' open':''}><summary><span>${esc(c)}</span><span>${list.length}</span></summary>${open?list.map(entityCard).join(''):''}</details>`;
+   html+=`<details class="cat-group" data-key="${esc(key)}"${open?' open':''}>${sumHtml(c,list.length,zv.split(' - ')[0],zoneCode(zv))}${open?list.map(entityCard).join(''):''}</details>`;
   }
  }
- $('#inventoryList').innerHTML=ambInfoBlock(veh)+(html||'<div class="empty">Aucun matériel ne correspond à ces filtres.</div>')+AMB_ADD;bindVehInfo();
+ $('#inventoryList').innerHTML=ambInfoBlock(veh)+(html||EMPTY_ADD);bindVehInfo();bindAddCat($('#inventoryList'));
  $('#inventoryList').querySelectorAll('details.cat-group').forEach(d=>d.addEventListener('toggle',()=>{openCats.set(d.dataset.key,d.open);if(d.open&&!d.querySelector('.item-card')){d.insertAdjacentHTML('beforeend',(catData.get(d.dataset.key)||[]).map(entityCard).join(''));bindItemActions(d)}}));
  bindItemActions($('#inventoryList'));
 }
@@ -209,6 +209,10 @@ function alertCard(i,tag){return `<article class="alert-card"><div class="item-t
 
 function vslInfoOf(id){return (state.vslInfo||[]).find(v=>v.id===id)||{id}}
 const AMB_ADD='<div style="margin-top:12px"><button type="button" class="secondary" id="addAmbVehBtn">＋ Ajouter une ambulance</button></div>';
+const addBtn=(veh,zone,cat)=>`<button type="button" class="add-cat" data-addcat="1" data-av="${esc(veh||'')}" data-az="${esc(zone||'')}" data-ac="${esc(cat||'')}" aria-label="Ajouter du matériel dans ${esc(cat||'')}">＋</button>`;
+const sumHtml=(c,n,veh,zone)=>`<summary><span>${esc(c)}</span><span class="sum-right"><span>${n}</span>${addBtn(veh,zone,c)}</span></summary>`;
+function bindAddCat(root){root.querySelectorAll('[data-addcat]').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();openEdit(null,{vehicle:b.dataset.av,zone:b.dataset.az,category:b.dataset.ac})})}
+const EMPTY_ADD='<div class="empty">Aucun matériel pour ces filtres. <button type="button" class="small-btn" data-addcat="1" data-av="" data-az="" data-ac="">＋ Ajouter du matériel</button></div>';
 function ambInfoBlock(veh){
  if(veh!=='Tous')return vehInfoHtml(ambInfoOf(veh),'amb');
  return '';
@@ -229,13 +233,13 @@ function renderVsl(){
   const inf=vslInfoOf(v),key='VSL||'+v,open=openCats.has(key)?openCats.get(key):(q!==''||veh!=='Tous'),cats=new Map();
   list.sort((a,b)=>rank(a.category)-rank(b.category)||_coll.compare(a.family?.name||a.items[0].name,b.family?.name||b.items[0].name)).forEach(e=>(cats.get(e.category)||cats.set(e.category,[]).get(e.category)).push(e));
   const info='';
-  html+=`<details class="cat-group" data-key="${esc(key)}"${open?' open':''}><summary><span>${esc(v)}${inf.plate?' · '+esc(inf.plate):''}</span><span>${list.length}</span></summary>${info}${[...cats].map(([c,l])=>`<div class="amb-title">${esc(c)}</div>${l.map(entityCard).join('')}`).join('')||'<div class="empty">Aucun matériel.</div>'}</details>`;
+  html+=`<details class="cat-group" data-key="${esc(key)}"${open?' open':''}><summary><span>${esc(v)}${inf.plate?' · '+esc(inf.plate):''}</span><span>${list.length}</span></summary>${info}${[...cats].map(([c,l])=>`<div class="vsl-cat"><span>${esc(c)}</span>${addBtn(v,'',c)}</div>${l.map(entityCard).join('')}`).join('')||`<div class="empty">Aucun matériel. ${'<button type="button" class="small-btn" data-addcat="1" data-av="'+esc(v)+'" data-az="" data-ac="">＋ Ajouter du matériel</button>'}</div>`}</details>`;
  }
- $('#inventoryList').innerHTML=(veh!=='Tous'?vehInfoHtml(vslInfoOf(veh),'vsl'):'')+(html||'<div class="empty">Aucun matériel ne correspond à ces filtres.</div>')+`<div style="margin-top:12px"><button type="button" class="secondary" id="addVslVehBtn">＋ Ajouter un véhicule</button></div>`;
+ $('#inventoryList').innerHTML=(veh!=='Tous'?vehInfoHtml(vslInfoOf(veh),'vsl'):'')+(html||'<div class="empty">Aucun matériel ne correspond à ces filtres.</div>'); 
  $('#inventoryList').querySelectorAll('details.cat-group').forEach(d=>d.addEventListener('toggle',()=>openCats.set(d.dataset.key,d.open)));
  bindItemActions($('#inventoryList'));
  bindVehInfo();
- $('#addVslVehBtn').onclick=()=>openVslVeh(null,'vsl');
+ bindAddCat($('#inventoryList'));
 }
 function deleteVehicle(id,kind){
  const its=(kind==='vsl'?vslItems():ambItems()).filter(i=>i.vehicle.split(' - ')[0]===id);
@@ -246,7 +250,7 @@ function deleteVehicle(id,kind){
 }
 function bindVehInfo(){$('#inventoryList').querySelectorAll('[data-vehinfo]').forEach(b=>b.onclick=()=>openVslVeh(b.dataset.vehinfo,b.dataset.kind));$('#inventoryList').querySelectorAll('[data-vehdel]').forEach(b=>b.onclick=()=>deleteVehicle(b.dataset.vehdel,b.dataset.kind));const ab=$('#addAmbVehBtn');if(ab)ab.onclick=()=>openVslVeh(null,'amb')}
 function openVslVeh(id,kind='vsl'){
- const v=id?(kind==='vsl'?vslInfoOf(id):ambInfoOf(id)):{};$('#vslKind').value=kind;$('#vslTitle').textContent=id?`Modifier ${id}`:'Ajouter un véhicule';$('#vslOrig').value=id||'';
+ const v=id?(kind==='vsl'?vslInfoOf(id):ambInfoOf(id)):{};$('#vslKind').value=kind;$('#vslDialog .eyebrow').textContent=kind==='vsl'?'VSL / TAXI':'AMBULANCE';$('#vslId').placeholder=kind==='vsl'?'Ex. : V6':'Ex. : A10';$('#vslTitle').textContent=id?`Modifier ${id}`:(kind==='vsl'?'Ajouter un VSL / Taxi':'Ajouter une ambulance');$('#vslOrig').value=id||'';
  $('#vslId').value=v.id||'';$('#vslId').disabled=!!id;$('#vslPlate').value=v.plate||'';$('#vslTel').value=v.tel||'';$('#vslCt').value=v.ct||'';$('#vslDialog').showModal();
 }
 $('#vslCancel').onclick=$('#vslClose').onclick=()=>$('#vslDialog').close();
@@ -255,7 +259,7 @@ $('#vslSave').onclick=()=>{
  if(!orig&&[...vslNames(),...ambulanceNames()].some(n=>norm(n)===norm(id))){toast('Ce véhicule existe déjà.');return}
  const list=kind==='vsl'?state.vslInfo:state.ambInfo,rec={...((kind==='vsl'?vslInfoOf(orig):ambInfoOf(orig))||{}),id,plate:$('#vslPlate').value.trim(),tel:$('#vslTel').value.trim(),ct:$('#vslCt').value||''};
  const k=list.findIndex(v=>v.id===id);if(k>=0)list[k]=rec;else list.push(rec);
- $('#vslDialog').close();save();initFilters();renderInventory();toast('Véhicule enregistré');
+ $('#vslDialog').close();save();initFilters();renderInventory();toast(kind==='vsl'?'VSL / Taxi enregistré':'Ambulance enregistrée');
 };
 
 let alertSrc='all',alertType='all';
@@ -434,12 +438,12 @@ function renderMagCats(){
   state.magasin.forEach(m=>{if(m.place===c)m.place='Autres'});state.magPlaces=state.magPlaces.filter(x=>x!==c);save();renderCats();toast('Catégorie supprimée')});
 }
 function syncVehicle(){$('#itemVehicle').value=$('#itemDialog').dataset.fleet==='vsl'?$('#itemVeh').value:$('#itemVeh').value+' - '+$('#itemZone').value}
-function openEdit(id=null){
+function openEdit(id=null,pre=null){
  const i=id?state.items.find(x=>x.id===id):null,fleet=i?(isVsl(i)?'vsl':'amb'):invMode;
  $('#itemDialog').dataset.fleet=fleet;
- {const names=fleet==='vsl'?vslNames():ambulanceNames(),[vv,zz]=i?i.vehicle.split(' - '):[$('#vehicleFilter').value!=='Tous'?$('#vehicleFilter').value:names[0],$('#zoneFilter').value!=='Toutes'?$('#zoneFilter').value:'C'];
+ {const names=fleet==='vsl'?vslNames():ambulanceNames(),[vv,zz]=i?i.vehicle.split(' - '):[pre?.vehicle||($('#vehicleFilter').value!=='Tous'?$('#vehicleFilter').value:names[0]),pre?.zone||($('#zoneFilter').value!=='Toutes'?$('#zoneFilter').value:'C')];
   fillSelect($('#itemVeh'),names);$('#itemVeh').value=names.includes(vv)?vv:names[0];fillOpts($('#itemZone'),ZONE_LABELS);$('#itemZone').value=['C','SS','T'].includes(zz)?zz:'C';$('#itemZoneRow').style.display=fleet==='vsl'?'none':'';$('#itemNote').value=i?.note||''}$('#dialogTitle').textContent=i?'Modifier le matériel':'Ajouter du matériel';$('#editId').value=i?.id||'';
- $('#itemName').value=i?.name||'';fillCategorySelect(i?.category||'',fleet);{const x=i?familyInfo(i):null;$('#itemFamily').value=x?x.family.kind:'';$('#itemVariant').value=x?.variant||'';nameTouched=!!i;syncVariantUI()}$('#itemRequired').value=i?.required??0;$('#itemActual').value=i?.actual??0;$('#itemExpiry').value=i?.expiry||'';$('#itemLocation').value=i?.location||'';$('#itemNonOp').checked=!!i?.nonOperational;$('#itemDefect').value=i?.defect||'';$('#itemReported').value=i?.reportedAt||'';
+ $('#itemName').value=i?.name||'';fillCategorySelect(i?.category||pre?.category||'',fleet);{const x=i?familyInfo(i):null;$('#itemFamily').value=x?x.family.kind:'';$('#itemVariant').value=x?.variant||'';nameTouched=!!i;syncVariantUI()}$('#itemRequired').value=i?.required??0;$('#itemActual').value=i?.actual??0;$('#itemExpiry').value=i?.expiry||'';$('#itemLocation').value=i?.location||'';$('#itemNonOp').checked=!!i?.nonOperational;$('#itemDefect').value=i?.defect||'';$('#itemReported').value=i?.reportedAt||'';
  $('#deleteItemBtn').style.display=i?'inline-block':'none';$('#itemDialog').showModal();
 }
 let tSrc=null;
@@ -519,7 +523,7 @@ $('#transferFormModal').onsubmit=e=>{
  state.history.push({id:uid(),timestamp:nowISO(),name:tSrc.kind==='item'?(familyParent(src)?.name||src.name):src.name,variant,category,quantity:qty,fromVehicle:s.from,toVehicle:toZone,fromLocation:s.loc,toLocation:finalLoc,expiry:mv||null,dateChanged:dateChanged,merged:merge,fleetFrom:tSrc.kind==='item'?(isVsl(src)?'vsl':'amb'):'mag',fleetTo:tFleet()});
  $('#transferDialog').close();tSrc=null;save();initFilters();toast('Transfert enregistré et ajouté à l’historique');
 };
-$('#vehicleFilter').onchange=()=>{updateZoneFilter();renderInventory()};$('#zoneFilter').onchange=renderInventory;$('#searchInput').oninput=renderInventory;$('#magasinSearch').oninput=renderMagasin;$('#addItemBtn').onclick=()=>openEdit();
+$('#vehicleFilter').onchange=()=>{updateZoneFilter();renderInventory()};$('#zoneFilter').onchange=renderInventory;$('#searchInput').oninput=renderInventory;$('#magasinSearch').oninput=renderMagasin;
 $$('.tab').forEach(b=>b.onclick=()=>activateTab(b.dataset.tab));
 $('#clearHistoryBtn').onclick=()=>{if(confirm('Effacer tout l’historique des transferts ? Les transferts déjà effectués ne seront pas annulés.')){state.history=[];save();toast('Historique effacé')}};
 $('#exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify({...state,backupCreatedAt:nowISO(),formatVersion:2},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='sauvegarde-inventaire-ambulance-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(url);toast('Sauvegarde téléchargée')};
