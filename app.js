@@ -71,24 +71,29 @@ const _numSort=(a,b)=>a.localeCompare(b,'fr',{numeric:true});
 function vslNames(){return [...new Set([...(state.vslInfo||[]).map(v=>v.id),...vslItems().map(i=>i.vehicle)])].sort(_numSort)}
 const ZONE_LABELS=[['C','C · Cellule'],['SS','SS · Sacs de secours'],['T','T · Tiroirs']];
 function fillOpts(sel,pairs){sel.innerHTML=pairs.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('')}
-function ambulanceNames(){return [...new Set(ambItems().map(i=>i.vehicle.split(' - ')[0]))].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true}))}
+function ambulanceNames(){return [...new Set([...(state.ambInfo||[]).map(v=>v.id),...ambItems().map(i=>i.vehicle.split(' - ')[0])])].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true}))}
 function zonesFor(vehicle){return [...new Set(ambItems().filter(i=>i.vehicle.split(' - ')[0]===vehicle).map(i=>i.vehicle))].sort()}
 function fillSelect(sel,values,first){sel.innerHTML=(first?`<option value="">${esc(first)}</option>`:'')+values.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('')}
 function initFilters(){
  const vf=$('#vehicleFilter'),oldV=vf.value,names=invMode==='vsl'?vslNames():ambulanceNames();
- fillSelect(vf,['Tous',...names]);vf.value=names.includes(oldV)?oldV:'Tous';updateZoneFilter();buildVehBar();vf.parentElement.style.display='none';
+ fillSelect(vf,['Tous',...names]);vf.value=names.includes(oldV)?oldV:'Tous';updateZoneFilter();buildVehBar();buildZoneBar();vf.parentElement.style.display='none';
  
- $('#zoneRow').style.display=invMode==='vsl'?'none':'';
+ $('#zoneRow').style.display='none';
  $('#modeAmb').classList.toggle('active',invMode==='amb');$('#modeVsl').classList.toggle('active',invMode==='vsl');
  $('#searchInput').placeholder=invMode==='vsl'?'Nom du matériel VSL / Taxi…':'Nom du matériel…';
 }
 function buildVehBar(){
  const vf=$('#vehicleFilter'),names=invMode==='vsl'?vslNames():ambulanceNames();
- $('#vehBar').innerHTML=[['Tous','Vue d’ensemble'],...names.map(n=>[n,n])].map(([v,l])=>`<button type="button" class="veh-btn${vf.value===v?' active':''}${v==='Tous'?' overview':''}" data-veh="${esc(v)}">${esc(l)}</button>`).join('');
- $('#vehBar').querySelectorAll('[data-veh]').forEach(b=>b.onclick=()=>{vf.value=b.dataset.veh;buildVehBar();renderInventory()});
+ $('#vehBar').innerHTML=names.map(n=>`<button type="button" class="veh-btn${vf.value===n?' active':''}" data-veh="${esc(n)}">${esc(n)}</button>`).join('');
+ $('#vehBar').querySelectorAll('[data-veh]').forEach(b=>b.onclick=()=>{vf.value=vf.value===b.dataset.veh?'Tous':b.dataset.veh;buildVehBar();renderInventory()});
+}
+function buildZoneBar(){
+ const z=$('#zoneFilter');$('#zoneBar').style.display=invMode==='vsl'?'none':'';
+ $('#zoneBar').innerHTML=[['C','Cellule'],['SS','Sac de secours'],['T','Tiroirs']].map(([c,l])=>`<button type="button" class="zone-btn${z.value===c?' active':''}" data-zone="${c}">${l}</button>`).join('');
+ $('#zoneBar').querySelectorAll('[data-zone]').forEach(b=>b.onclick=()=>{z.value=z.value===b.dataset.zone?'Toutes':b.dataset.zone;buildZoneBar();renderInventory()});
 }
 function updateZoneFilter(){const z=$('#zoneFilter'),old=z.value;fillOpts(z,[['Toutes','Toutes'],...ZONE_LABELS]);z.value=['C','SS','T'].includes(old)?old:'Toutes'}
-function setMode(m){invMode=m;try{localStorage.setItem('inventaire-mode',m)}catch(e){}$('#searchInput').value='';initFilters();renderInventory()}
+function setMode(m){invMode=m;try{localStorage.setItem('inventaire-mode',m)}catch(e){}$('#searchInput').value='';$('#vehicleFilter').value='Tous';$('#zoneFilter').value='Toutes';initFilters();renderInventory()}
 $('#modeAmb').onclick=()=>setMode('amb');$('#modeVsl').onclick=()=>setMode('vsl');
 const tFleet=()=>!tSrc?'amb':(tSrc.kind==='item'?(isVsl(tSrc.obj)?'vsl':'amb'):$('#transferFleet').value);
 function updateTransferZones(){
@@ -181,7 +186,7 @@ function renderInventory(){
     h2+=`<details class="cat-group" data-key="${esc(key)}"${open?' open':''}><summary><span>${esc(c)}</span><span>${list.length}</span></summary>${open?list.map(aggCard).join(''):''}</details>`;
    }
   }
-  $('#inventoryList').innerHTML=ambInfoBlock(veh)+(h2||'<div class="empty">Aucun matériel ne correspond à ces filtres.</div>');bindVehInfo();
+  $('#inventoryList').innerHTML=ambInfoBlock(veh)+(h2||'<div class="empty">Aucun matériel ne correspond à ces filtres.</div>')+AMB_ADD;bindVehInfo();
   $('#inventoryList').querySelectorAll('details.cat-group').forEach(d=>d.addEventListener('toggle',()=>{openCats.set(d.dataset.key,d.open);if(d.open&&!d.querySelector('.item-card')){d.insertAdjacentHTML('beforeend',(catData.get(d.dataset.key)||[]).map(aggCard).join(''));bindItemActions(d)}}));
   bindItemActions($('#inventoryList'));return;
  }
@@ -196,13 +201,14 @@ function renderInventory(){
    html+=`<details class="cat-group" data-key="${esc(key)}"${open?' open':''}><summary><span>${esc(c)}</span><span>${list.length}</span></summary>${open?list.map(entityCard).join(''):''}</details>`;
   }
  }
- $('#inventoryList').innerHTML=ambInfoBlock(veh)+(html||'<div class="empty">Aucun matériel ne correspond à ces filtres.</div>');bindVehInfo();
+ $('#inventoryList').innerHTML=ambInfoBlock(veh)+(html||'<div class="empty">Aucun matériel ne correspond à ces filtres.</div>')+AMB_ADD;bindVehInfo();
  $('#inventoryList').querySelectorAll('details.cat-group').forEach(d=>d.addEventListener('toggle',()=>{openCats.set(d.dataset.key,d.open);if(d.open&&!d.querySelector('.item-card')){d.insertAdjacentHTML('beforeend',(catData.get(d.dataset.key)||[]).map(entityCard).join(''));bindItemActions(d)}}));
  bindItemActions($('#inventoryList'));
 }
 function alertCard(i,tag){return `<article class="alert-card"><div class="item-top"><div><div class="item-name">${esc(displayItemName(i))}</div><div class="item-meta">${isVsl(i)?'VSL / Taxi':'Ambulance'} · ${esc(i.vehicle)} · ${esc(i.location||'Emplacement non renseigné')}<br>Présent : ${Number(i.actual)||0}${i.required?' / '+i.required+' requis':''} ${i.expiry?'· Péremption : '+dateFR(i.expiry):''}</div>${i.defect?`<div class="item-meta">Défaut : ${esc(i.defect)}</div>`:''}</div><button class="small-btn" data-edit="${esc(i.id)}">Ouvrir</button></div><span class="pill ${badgeClass(tag)}">${esc(tag)}</span></article>`}
 
 function vslInfoOf(id){return (state.vslInfo||[]).find(v=>v.id===id)||{id}}
+const AMB_ADD='<div style="margin-top:12px"><button type="button" class="secondary" id="addAmbVehBtn">＋ Ajouter une ambulance</button></div>';
 function ambInfoBlock(veh){
  if(veh!=='Tous')return vehInfoHtml(ambInfoOf(veh),'amb');
  return '';
@@ -210,7 +216,7 @@ function ambInfoBlock(veh){
  return `<details class="cat-group veh-infos"><summary><span>Plaques, téléphones et contrôles techniques</span><span>${ambulanceNames().length}</span></summary>${rows}</details>`;
 }
 function ambInfoOf(id){return (state.ambInfo||[]).find(v=>v.id===id)||{id}}
-const vehInfoHtml=(inf,kind)=>`<div class="vsl-info"><div><b>${esc(inf.id)}</b>${inf.plate?' · '+esc(inf.plate):''}</div><div>${inf.tel?'Tél : '+esc(inf.tel)+' · ':''}Contrôle technique : ${inf.ct?dateFR(inf.ct)+' '+ctPill(inf.ct):'non renseigné'}${inf.maj?' · MAJ '+esc(inf.maj):''}</div><button type="button" class="small-btn" data-vehinfo="${esc(inf.id)}" data-kind="${kind}">Modifier le véhicule</button></div>`
+const vehInfoHtml=(inf,kind)=>`<div class="vsl-info"><div><b>${esc(inf.id)}</b>${inf.plate?' · '+esc(inf.plate):''}</div><div>${inf.tel?'Tél : '+esc(inf.tel)+' · ':''}Contrôle technique : ${inf.ct?dateFR(inf.ct)+' '+ctPill(inf.ct):'non renseigné'}${inf.maj?' · MAJ '+esc(inf.maj):''}</div><div class="veh-btns"><button type="button" class="small-btn" data-vehinfo="${esc(inf.id)}" data-kind="${kind}">Modifier le véhicule</button><button type="button" class="small-btn danger-outline" data-vehdel="${esc(inf.id)}" data-kind="${kind}">Supprimer le véhicule</button></div></div>`
 function ctPill(ct){if(!ct)return '';const st=dateStatus({expiry:ct,sourceFlag:null});return st==='Périmé'?'<span class="pill bad">Dépassé</span>':st==='Date courte'?'<span class="pill warn">Bientôt</span>':'<span class="pill good">À jour</span>'}
 function renderVsl(){
  const veh=$('#vehicleFilter').value||'Tous',q=$('#searchInput').value.trim().toLocaleLowerCase('fr');
@@ -231,7 +237,14 @@ function renderVsl(){
  bindVehInfo();
  $('#addVslVehBtn').onclick=()=>openVslVeh(null,'vsl');
 }
-function bindVehInfo(){$('#inventoryList').querySelectorAll('[data-vehinfo]').forEach(b=>b.onclick=()=>openVslVeh(b.dataset.vehinfo,b.dataset.kind))}
+function deleteVehicle(id,kind){
+ const its=(kind==='vsl'?vslItems():ambItems()).filter(i=>i.vehicle.split(' - ')[0]===id);
+ if(!confirm(`Supprimer ${id}${its.length?` et ses ${its.length} ligne(s) de matériel`:''} ? Pensez à exporter une sauvegarde avant.`))return;
+ const ids=new Set(its.map(i=>i.id));state.items=state.items.filter(i=>!ids.has(i.id));
+ if(kind==='vsl')state.vslInfo=state.vslInfo.filter(v=>v.id!==id);else{state.ambInfo=state.ambInfo.filter(v=>v.id!==id);state.zones=state.zones.filter(z=>z.split(' - ')[0]!==id)}
+ $('#vehicleFilter').value='Tous';save();initFilters();renderInventory();toast('Véhicule supprimé');
+}
+function bindVehInfo(){$('#inventoryList').querySelectorAll('[data-vehinfo]').forEach(b=>b.onclick=()=>openVslVeh(b.dataset.vehinfo,b.dataset.kind));$('#inventoryList').querySelectorAll('[data-vehdel]').forEach(b=>b.onclick=()=>deleteVehicle(b.dataset.vehdel,b.dataset.kind));const ab=$('#addAmbVehBtn');if(ab)ab.onclick=()=>openVslVeh(null,'amb')}
 function openVslVeh(id,kind='vsl'){
  const v=id?(kind==='vsl'?vslInfoOf(id):ambInfoOf(id)):{};$('#vslKind').value=kind;$('#vslTitle').textContent=id?`Modifier ${id}`:'Ajouter un véhicule';$('#vslOrig').value=id||'';
  $('#vslId').value=v.id||'';$('#vslId').disabled=!!id;$('#vslPlate').value=v.plate||'';$('#vslTel').value=v.tel||'';$('#vslCt').value=v.ct||'';$('#vslDialog').showModal();
@@ -239,7 +252,7 @@ function openVslVeh(id,kind='vsl'){
 $('#vslCancel').onclick=$('#vslClose').onclick=()=>$('#vslDialog').close();
 $('#vslSave').onclick=()=>{
  const kind=$('#vslKind').value,orig=$('#vslOrig').value,id=orig||$('#vslId').value.trim();if(!id){toast('Indiquez le nom du véhicule.');return}
- if(!orig&&vslNames().some(n=>norm(n)===norm(id))){toast('Ce véhicule existe déjà.');return}
+ if(!orig&&[...vslNames(),...ambulanceNames()].some(n=>norm(n)===norm(id))){toast('Ce véhicule existe déjà.');return}
  const list=kind==='vsl'?state.vslInfo:state.ambInfo,rec={...((kind==='vsl'?vslInfoOf(orig):ambInfoOf(orig))||{}),id,plate:$('#vslPlate').value.trim(),tel:$('#vslTel').value.trim(),ct:$('#vslCt').value||''};
  const k=list.findIndex(v=>v.id===id);if(k>=0)list[k]=rec;else list.push(rec);
  $('#vslDialog').close();save();initFilters();renderInventory();toast('Véhicule enregistré');
@@ -371,31 +384,38 @@ function ensureCats(){
  vslItems().forEach(i=>{if(i.category&&!state.vslGroups.includes(i.category))state.vslGroups.splice(Math.max(0,state.vslGroups.indexOf('Autres')),0,i.category)});
  if(!Array.isArray(state.magasin))state.magasin=seedMag();
  magPlaces();
- const out=[];const add=c=>{c=String(c||'').trim();if(c&&!out.some(x=>norm(x)===norm(c)))out.push(c)};
- CAT_ORDER.C.forEach(add);CAT_ORDER.SS.forEach(add);(state.categories||[]).forEach(add);
- ambItems().forEach(i=>add(i.category));add('Autres');
- const rest=out.filter(c=>!CAT_ORDER.C.includes(c)&&!CAT_ORDER.SS.includes(c)&&c!=='Autres').sort((a,b)=>a.localeCompare(b,'fr',{numeric:true}));
- state.categories=[...out.filter(c=>CAT_ORDER.C.includes(c)||CAT_ORDER.SS.includes(c)),...rest,'Autres'];
+ if(!Array.isArray(state.categories)||!state.categories.length){
+  const out=[];const add=c=>{c=String(c||'').trim();if(c&&!out.some(x=>norm(x)===norm(c)))out.push(c)};
+  CAT_ORDER.C.forEach(add);CAT_ORDER.SS.forEach(add);ambItems().forEach(i=>add(i.category));
+  state.categories=[...out.filter(c=>c!=='Autres'),'Autres'];
+ }
+ ambItems().forEach(i=>{if(i.category&&!state.categories.includes(i.category))state.categories.splice(Math.max(0,state.categories.indexOf('Autres')),0,i.category)});
+ [state.categories,state.vslGroups].forEach(l=>{if(!l.includes('Autres'))l.push('Autres')});
 }
 function fillCategorySelect(current,fleet='amb'){
  const list=[...(fleet==='vsl'?state.vslGroups:state.categories)];if(current&&!list.includes(current))list.push(current);
  $('#itemCategory').innerHTML=list.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
  $('#itemCategory').value=current||list[0];
 }
-function renderVslGroups(){
- const n=c=>vslItems().filter(i=>i.category===c).length;
- $('#vslCatList').innerHTML=state.vslGroups.map(c=>`<div class="cat-row"><span>${esc(c)} <small>(${n(c)})</small></span>${c==='Autres'?'':`<button type="button" class="small-btn" data-delvslcat="${esc(c)}">Supprimer</button>`}</div>`).join('');
- $$('[data-delvslcat]').forEach(b=>b.onclick=()=>{const c=b.dataset.delvslcat,k=n(c);
-  if(!confirm(k?`Supprimer « ${c} » ? Les ${k} ligne(s) seront déplacées dans « Autres ».`:`Supprimer la catégorie « ${c} » ?`))return;
-  vslItems().forEach(i=>{if(i.category===c)i.category='Autres'});state.vslGroups=state.vslGroups.filter(x=>x!==c);save();renderCats();toast('Catégorie supprimée')});
-}
+const allCatNames=()=>{const o=[];[...state.categories,...state.vslGroups].forEach(c=>{if(c!=='Autres'&&!o.includes(c))o.push(c)});return [...o,'Autres']};
+const catCount=(c,f)=>(f==='vsl'?vslItems():ambItems()).filter(i=>i.category===c).length;
+function insertCat(list,c){if(!list.includes(c))list.splice(Math.max(0,list.indexOf('Autres')),0,c)}
 function renderCats(){
- renderMagCats();renderVslGroups();
- const n=c=>ambItems().filter(i=>i.category===c).length;
- $('#catList').innerHTML=state.categories.map(c=>`<div class="cat-row"><span>${esc(c)} <small>(${n(c)})</small></span>${c==='Autres'?'':`<button type="button" class="small-btn" data-delcat="${esc(c)}">Supprimer</button>`}</div>`).join('');
- $$('[data-delcat]').forEach(b=>b.onclick=()=>{const c=b.dataset.delcat,k=n(c);
+ renderMagCats();
+ $('#catList').innerHTML=allCatNames().map(c=>{const a=state.categories.includes(c),v=state.vslGroups.includes(c),fix=c==='Autres';
+  return `<div class="cat-row2"><div class="cat-name">${esc(c)} <small>(${catCount(c,'amb')} amb. · ${catCount(c,'vsl')} VSL)</small></div><div class="cat-actions"><button type="button" class="chip${a?' active':''}"${fix?' disabled':` data-togcat="amb" data-c="${esc(c)}"`}>Ambulance</button><button type="button" class="chip${v?' active':''}"${fix?' disabled':` data-togcat="vsl" data-c="${esc(c)}"`}>VSL / Taxi</button>${fix?'':`<button type="button" class="small-btn" data-rencat="${esc(c)}">Renommer</button><button type="button" class="small-btn danger-outline" data-delcat="${esc(c)}">Supprimer</button>`}</div></div>`}).join('');
+ $$('[data-togcat]').forEach(b=>b.onclick=()=>{const c=b.dataset.c,f=b.dataset.togcat,list=f==='vsl'?state.vslGroups:state.categories;
+  if(list.includes(c)){const k=catCount(c,f);if(k&&!confirm(`Retirer « ${c} » des ${f==='vsl'?'VSL / Taxi':'ambulances'} ? Les ${k} ligne(s) seront déplacées dans « Autres ».`))return;
+   (f==='vsl'?vslItems():ambItems()).forEach(i=>{if(i.category===c)i.category='Autres'});list.splice(list.indexOf(c),1)}
+  else insertCat(list,c);
+  save();renderCats()});
+ $$('[data-rencat]').forEach(b=>b.onclick=()=>{const c=b.dataset.rencat,v=(prompt('Nouveau nom de la catégorie :',c)||'').trim();if(!v||v===c)return;
+  if(allCatNames().some(x=>x!==c&&norm(x)===norm(v))){toast('Cette catégorie existe déjà.');return}
+  [state.categories,state.vslGroups].forEach(l=>{const k=l.indexOf(c);if(k>=0)l[k]=v});
+  state.items.forEach(i=>{if(i.category===c)i.category=v});save();renderCats();toast('Catégorie renommée')});
+ $$('[data-delcat]').forEach(b=>b.onclick=()=>{const c=b.dataset.delcat,k=catCount(c,'amb')+catCount(c,'vsl');
   if(!confirm(k?`Supprimer « ${c} » ? Les ${k} ligne(s) de matériel seront déplacées dans « Autres ».`:`Supprimer la catégorie « ${c} » ?`))return;
-  ambItems().forEach(i=>{if(i.category===c)i.category='Autres'});state.categories=state.categories.filter(x=>x!==c);save();renderCats();toast('Catégorie supprimée')});
+  state.items.forEach(i=>{if(i.category===c)i.category='Autres'});state.categories=state.categories.filter(x=>x!==c);state.vslGroups=state.vslGroups.filter(x=>x!==c);save();renderCats();toast('Catégorie supprimée')});
 }
 let nameTouched=false;
 function syncVariantUI(){
@@ -508,12 +528,12 @@ $('#resetBtn').onclick=()=>{if(confirm('Réinitialiser l’application avec les 
 $('#itemFamily').innerHTML='<option value="">Aucune</option>'+FAMILY.map(f=>`<option value="${f.kind}">${esc(f.name)}</option>`).join('');$('#itemFamily').onchange=$('#itemVariant').oninput=syncVariantUI;$('#itemName').oninput=()=>{nameTouched=true};
 $('#cancelItemBtn').onclick=$('#closeItemBtn').onclick=()=>$('#itemDialog').close();
 $('#settingsBtn').onclick=()=>{renderCats();$('#settingsDialog').showModal()};$('#closeSettingsBtn').onclick=()=>$('#settingsDialog').close();
-$('#addVslCatBtn').onclick=()=>{const v=$('#newVslCatInput').value.trim();if(!v)return;if(state.vslGroups.some(c=>norm(c)===norm(v))){toast('Cette catégorie existe déjà.');return}
- state.vslGroups.splice(state.vslGroups.indexOf('Autres'),0,v);$('#newVslCatInput').value='';save();renderCats();toast('Catégorie ajoutée')};
 $('#addMagCatBtn').onclick=()=>{const v=$('#newMagCatInput').value.trim();if(!v)return;if(magPlaces().some(c=>norm(c)===norm(v))){toast('Cette catégorie existe déjà.');return}
  state.magPlaces.push(v);$('#newMagCatInput').value='';save();renderCats();toast('Catégorie ajoutée')};
-$('#addCatBtn').onclick=()=>{const v=$('#newCatInput').value.trim();if(!v)return;if(state.categories.some(c=>norm(c)===norm(v))){toast('Cette catégorie existe déjà.');return}
- state.categories.splice(state.categories.indexOf('Autres'),0,v);$('#newCatInput').value='';save();renderCats();toast('Catégorie ajoutée')};
+$('#addCatBtn').onclick=()=>{const v=$('#newCatInput').value.trim(),a=$('#newCatAmb').checked,w=$('#newCatVsl').checked;if(!v)return;
+ if(!a&&!w){toast('Choisissez Ambulance et/ou VSL / Taxi.');return}
+ if(allCatNames().some(c=>norm(c)===norm(v))){toast('Cette catégorie existe déjà.');return}
+ if(a)insertCat(state.categories,v);if(w)insertCat(state.vslGroups,v);$('#newCatInput').value='';save();renderCats();toast('Catégorie ajoutée')};
 $('#themeBtn').onclick=()=>{document.body.classList.toggle('light');localStorage.setItem('inventaire-theme',document.body.classList.contains('light')?'light':'dark')};
 $('#itemDialog').addEventListener('close',()=>{if(!$('#editId').value){$('#itemForm').reset()}});
 (async()=>{try{seed=await loadSeed();const raw=localStorage.getItem(STORE);if(raw&&JSON.parse(raw).seedVersion!==seed.version){localStorage.setItem(STORE+'-ancienne-liste',raw);localStorage.removeItem(STORE)}const raw2=localStorage.getItem(STORE);if(raw2){const d=JSON.parse(raw2);state={items:Array.isArray(d.items)?d.items:seed.items.map(x=>({...x})),zones:Array.isArray(d.zones)?d.zones:[...seed.zones],history:Array.isArray(d.history)?d.history:[],categories:Array.isArray(d.categories)?d.categories:null,magPlaces:Array.isArray(d.magPlaces)?d.magPlaces:null,magasin:Array.isArray(d.magasin)?d.magasin:null,vslInfo:Array.isArray(d.vslInfo)?d.vslInfo:null,vslGroups:Array.isArray(d.vslGroups)?d.vslGroups:null,vslSeeded:!!d.vslSeeded,ambInfo:Array.isArray(d.ambInfo)?d.ambInfo:null}}else{state={items:seed.items.map(x=>({...x})),zones:[...seed.zones],history:[]}}dropZone('A3 - SS/C');fixNames();ensureCats();save();if(localStorage.getItem('inventaire-theme')==='light')document.body.classList.add('light');initFilters();render();if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});}catch(e){document.querySelector('main').innerHTML='<div class="empty">Impossible de charger les données initiales. Vérifie que le fichier inventory-seed.json est présent avec l’application.</div>';console.error(e)}})();

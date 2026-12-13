@@ -19,6 +19,7 @@
       <div class="section-head"><div><div class="eyebrow">PAR VÉHICULE ET COMPARTIMENT</div><h2>Matériel</h2></div><button class="primary" id="addItemBtn">＋ Ajouter</button></div>
       <div class="mode-switch"><button type="button" class="seg active" id="modeAmb">🚑 Ambulance</button><button type="button" class="seg" id="modeVsl">🚕 VSL / Taxi</button></div>
       <div id="vehBar" class="veh-bar"></div>
+      <div id="zoneBar" class="zone-bar"></div>
       <div class="filters">
         <label>Ambulance<select id="vehicleFilter"></select></label>
         <label id="zoneRow">Zone<select id="zoneFilter"></select></label>
@@ -66,20 +67,17 @@
     <div class="dialog-form">
       <div class="dialog-head"><div><div class="eyebrow">RÉGLAGES · VERSION 19</div><h2>Catégories et sauvegarde</h2></div><button type="button" class="icon-btn" id="closeSettingsBtn" aria-label="Fermer">×</button></div>
       <div class="form-card">
-        <h3>Catégories des ambulances</h3><p class="muted">Ces catégories sont proposées quand vous ajoutez ou modifiez un matériel. Supprimer une catégorie déplace son matériel dans « Autres ».</p>
+        <h3>Catégories (ambulances et VSL / Taxi)</h3><p class="muted">Créez, renommez ou supprimez vos catégories, puis choisissez avec les boutons si elles servent aux ambulances, aux VSL/Taxi ou aux deux. Supprimer ou retirer une catégorie déplace son matériel dans « Autres ».</p>
         <div id="catList"></div>
         <div class="cat-add"><input id="newCatInput" placeholder="Nouvelle catégorie"><button type="button" class="primary" id="addCatBtn">Ajouter</button></div>
+        <div class="chip-row"><span class="chip-label">Utilisée par</span><label class="checkline"><input type="checkbox" id="newCatAmb" checked> Ambulance</label><label class="checkline"><input type="checkbox" id="newCatVsl"> VSL / Taxi</label></div>
       </div>
       <div class="form-card">
         <h3>Catégories du magasin</h3><p class="muted">Ce sont les groupes de la rubrique Magasin (armoires, étagères…). Supprimer une catégorie déplace son matériel dans « Autres ».</p>
         <div id="magCatList"></div>
         <div class="cat-add"><input id="newMagCatInput" placeholder="Nouvelle catégorie du magasin"><button type="button" class="primary" id="addMagCatBtn">Ajouter</button></div>
       </div>
-      <div class="form-card">
-        <h3>Catégories des VSL / Taxi</h3><p class="muted">Groupes de la liste VSL/Taxi (sac de secours, boîtes, poches…). Supprimer une catégorie déplace son matériel dans « Autres ».</p>
-        <div id="vslCatList"></div>
-        <div class="cat-add"><input id="newVslCatInput" placeholder="Nouvelle catégorie VSL / Taxi"><button type="button" class="primary" id="addVslCatBtn">Ajouter</button></div>
-      </div>
+      
 <div class="form-card">
         <h3>Exporter une sauvegarde</h3><p class="muted">Enregistre l'inventaire, les signalements et l'historique des transferts dans un fichier JSON sur ton appareil.</p>
         <button class="primary wide" id="exportBtn">Télécharger ma sauvegarde</button>
@@ -108,7 +106,7 @@
     <div class="dialog-form">
       <div class="dialog-head"><div><div class="eyebrow">VSL / TAXI</div><h2 id="vslTitle">Véhicule</h2></div><button type="button" class="icon-btn" id="vslClose" aria-label="Fermer">×</button></div>
       <input type="hidden" id="vslOrig"><input type="hidden" id="vslKind" value="vsl">
-      <label>Nom du véhicule<input id="vslId" placeholder="Ex. : V6"></label>
+      <label>Nom du véhicule<input id="vslId" placeholder="Ex. : A10 ou V6"></label>
       <label>Immatriculation<input id="vslPlate"></label>
       <label>Téléphone<input id="vslTel" type="tel"></label>
       <label>Contrôle technique<input id="vslCt" type="date"></label>
