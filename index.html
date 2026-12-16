@@ -66,17 +66,24 @@
   <dialog id="settingsDialog">
     <div class="dialog-form">
       <div class="dialog-head"><div><div class="eyebrow">RÉGLAGES · VERSION 19</div><h2>Catégories et sauvegarde</h2></div><button type="button" class="icon-btn" id="closeSettingsBtn" aria-label="Fermer">×</button></div>
-      <div class="form-card">
-        <h3>Catégories (ambulances et VSL / Taxi)</h3><p class="muted">Créez, renommez ou supprimez vos catégories, puis choisissez avec les boutons si elles servent aux ambulances, aux VSL/Taxi ou aux deux. Supprimer ou retirer une catégorie déplace son matériel dans « Autres ».</p>
+      <details class="form-card fold" id="verifyCard" open>
+        <summary><h3>Vérification des véhicules</h3></summary>
+        <p class="muted">Chaque véhicule (ambulance ou VSL / Taxi) doit être vérifié à intervalle régulier. La date de vérification d’un véhicule ne change que lorsque toutes ses familles de matériel sont cochées ✓. Un rappel flottant s’affiche si le délai est dépassé.</p>
+        <label>Délai entre deux vérifications (jours)<input id="verifyDays" type="number" min="1" max="365" step="1"></label>
+        <div class="chip-row" id="verifyPresets"><button type="button" class="chip" data-vd="7">7 j</button><button type="button" class="chip" data-vd="15">15 j</button><button type="button" class="chip" data-vd="30">1 mois</button><button type="button" class="chip" data-vd="60">2 mois</button><button type="button" class="chip" data-vd="90">3 mois</button></div>
+      </details>
+      <details class="form-card fold">
+        <summary><h3>Catégories (ambulances et VSL / Taxi)</h3></summary><p class="muted">Créez, renommez ou supprimez vos catégories, puis choisissez avec les boutons si elles servent aux ambulances, aux VSL/Taxi ou aux deux. Supprimer ou retirer une catégorie déplace son matériel dans « Autres ».</p>
+        <div id="catView" class="chip-row"></div>
         <div id="catList"></div>
         <div class="cat-add"><input id="newCatInput" placeholder="Nouvelle catégorie"><button type="button" class="primary" id="addCatBtn">Ajouter</button></div>
         <div class="chip-row"><span class="chip-label">Utilisée par</span><label class="checkline"><input type="checkbox" id="newCatAmb" checked> Ambulance</label><label class="checkline"><input type="checkbox" id="newCatVsl"> VSL / Taxi</label></div>
-      </div>
-      <div class="form-card">
-        <h3>Catégories du magasin</h3><p class="muted">Ce sont les groupes de la rubrique Magasin (armoires, étagères…). Supprimer une catégorie déplace son matériel dans « Autres ».</p>
+      </details>
+      <details class="form-card fold">
+        <summary><h3>Catégories du magasin</h3></summary><p class="muted">Ce sont les groupes de la rubrique Magasin (armoires, étagères…). Supprimer une catégorie déplace son matériel dans « Autres ».</p>
         <div id="magCatList"></div>
         <div class="cat-add"><input id="newMagCatInput" placeholder="Nouvelle catégorie du magasin"><button type="button" class="primary" id="addMagCatBtn">Ajouter</button></div>
-      </div>
+      </details>
       
 <div class="form-card">
         <h3>Exporter une sauvegarde</h3><p class="muted">Enregistre l'inventaire, les signalements et l'historique des transferts dans un fichier JSON sur ton appareil.</p>
