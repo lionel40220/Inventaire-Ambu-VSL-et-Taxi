@@ -144,3 +144,8 @@ details.fold[open]>summary{margin-bottom:8px}
 .veh-btn.overdue.active{border-color:#ff4d4d}
 
 .verif-opt{width:100%;margin:6px 0;padding:13px}
+
+.verif-row{display:flex;flex-direction:column;gap:6px;padding:9px 0;border-top:1px solid var(--line);font-size:.85rem}
+.verif-row small{color:var(--muted)}
+.vr-opts{display:flex;gap:5px;flex-wrap:nowrap}
+.vr-opts .chip{flex:1 1 0;min-width:0;padding:7px 2px;font-size:.72rem;text-align:center;white-space:nowrap}

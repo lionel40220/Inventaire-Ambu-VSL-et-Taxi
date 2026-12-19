@@ -59,10 +59,11 @@ function entitySummary(items,family,controls=[]){
  if(items.some(i=>i.nonOperational))status='Non opérationnel';
  else if(ds==='Périmé')status=ds;
  else if(qty<required)status='Manquant / quantité insuffisante';
- else status=ds;
+ else status=(ds==='Date absente'&&qty===0&&!vsl)?'Manquant / quantité insuffisante':ds;
  return {qty,required,expiry,status};
 }
-function itemStatus(i){if(i.nonOperational)return 'Non opérationnel';const ds=dateStatus(i);if(ds==='Périmé')return ds;if(i.actual<i.required)return 'Manquant / quantité insuffisante';return ds}
+const qtyZeroNoDate=i=>i.actual!=null&&(Number(i.actual)||0)===0&&dateStatus(i)==='Date absente';
+function itemStatus(i){if(i.nonOperational)return 'Non opérationnel';const ds=dateStatus(i);if(ds==='Périmé')return ds;if(i.actual<i.required||qtyZeroNoDate(i))return 'Manquant / quantité insuffisante';return ds}
 function badgeClass(s){if(s==='Absent')return 'bad';if(s==='Conforme'||s==='Conforme (sans péremption)')return 'good';if(s==='Date courte'||s==='À contrôler (sans péremption)')return 'warn';if(s==='Non opérationnel'||s==='Périmé'||s==='Manquant / quantité insuffisante'||s==='À remplacer (sans péremption)'||s==='Date absente')return 'bad';return 'info'}
 const isVsl=i=>i.fleet==='vsl';
 const ambItems=()=>state.items.filter(i=>!isVsl(i)),vslItems=()=>state.items.filter(isVsl);
@@ -226,18 +227,20 @@ function vehGroups(kind,v){const its=kind==='vsl'?vslItems().filter(i=>i.vehicle
 const chkMap=(kind,v)=>(state.vehChecks&&state.vehChecks[kind+':'+v])||{};
 const addMonths=(d,m)=>{const x=new Date(d);x.setMonth(x.getMonth()+m);return x};
 const DELAYS={'7d':['7 jours',d=>new Date(d.getTime()+7*864e5)],'15d':['15 jours',d=>new Date(d.getTime()+15*864e5)],'1m':['1 mois',d=>addMonths(d,1)],'3m':['3 mois',d=>addMonths(d,3)]};
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 function verifyInfo(kind,v){
- const rec=kind==='vsl'?vslInfoOf(v):ambInfoOf(v),groups=vehGroups(kind,v),m=chkMap(kind,v),done=groups.filter(g=>m[g]).length,last=rec.verifiedAt||null,ref=new Date(last||state.verifyStart);
- const planned=new Date(ref.getTime()+verifyDays()*864e5),deadline=rec.delay&&DELAYS[rec.delay]?DELAYS[rec.delay][1](planned):planned;
- return {last,done,total:groups.length,due:groups.length>0&&Date.now()>=deadline.getTime(),next:deadline,delay:rec.delay||null};
+ const rec=kind==='vsl'?vslInfoOf(v):ambInfoOf(v),groups=vehGroups(kind,v),m=chkMap(kind,v),done=groups.filter(g=>m[g]).length,last=rec.verifiedAt||null;
+ const planned=new Date((rec.dueBase||'2027-01-01')+'T12:00:00'),deadline=rec.delay&&DELAYS[rec.delay]?DELAYS[rec.delay][1](planned):planned;
+ return {last,done,total:groups.length,due:groups.length>0&&todayLocal()>ymd(deadline),next:deadline,delay:rec.delay||null};
 }
-const verifyLine=(kind,v)=>{const x=verifyInfo(kind,v);return `<div>Vérification : ${x.last?dateFR(x.last.slice(0,10)):'jamais'} · familles vérifiées ${x.done}/${x.total} ${x.total?(x.due?'<span class="pill bad">À vérifier</span>':'<span class="pill good">À jour</span>'):''}${x.total?` <small>(échéance le ${x.next.toLocaleDateString('fr-FR')})</small>`:''}</div>`};
+const verifyLine=(kind,v)=>{const x=verifyInfo(kind,v);return x.total?`<div>Vérification : familles vérifiées ${x.done}/${x.total}</div>`:''};
+const verifyLineOld=(kind,v)=>{const x=verifyInfo(kind,v);return `<div>Vérification : ${x.last?dateFR(x.last.slice(0,10)):'jamais'} · familles vérifiées ${x.done}/${x.total} ${x.total?(x.due?'<span class="pill bad">À vérifier</span>':'<span class="pill good">À jour</span>'):''}${x.total?` <small>(échéance le ${x.next.toLocaleDateString('fr-FR')})</small>`:''}</div>`};
 const chkBtn=(kind,v,g)=>{const ok=!!chkMap(kind,v)[g];return `<button type="button" class="chk ${ok?'ok':'ko'}" data-chk="1" data-ck="${kind}" data-cv="${esc(v)}" data-cg="${esc(g)}" aria-label="${ok?'Famille vérifiée':'Famille non vérifiée'}">${ok?'✓':'✕'}</button>`};
 function toggleCheck(kind,v,g){
  const k=kind+':'+v;state.vehChecks[k]=state.vehChecks[k]||{};
  if(state.vehChecks[k][g])delete state.vehChecks[k][g];else state.vehChecks[k][g]=nowISO();
  const groups=vehGroups(kind,v);
- if(groups.length&&groups.every(x=>state.vehChecks[k][x])){const r=vehRec(kind,v);r.verifiedAt=nowISO();r.nagAt=null;r.delay=null;state.vehChecks[k]={};toast(`${v} entièrement vérifié : date mise à jour`)}
+ if(groups.length&&groups.every(x=>state.vehChecks[k][x])){const r=vehRec(kind,v);r.verifiedAt=nowISO();r.nagAt=null;r.delay=null;r.dueBase=ymd(new Date(Date.now()+verifyDays()*864e5));state.vehChecks[k]={};toast(`${v} entièrement vérifié : date mise à jour`)}
  save();
 }
 const addBtn=(veh,zone,cat)=>`<button type="button" class="add-cat" data-addcat="1" data-av="${esc(veh||'')}" data-az="${esc(zone||'')}" data-ac="${esc(cat||'')}" aria-label="Ajouter du matériel dans ${esc(cat||'')}">＋</button>`;
@@ -251,7 +254,7 @@ function ambInfoBlock(veh){
  return `<details class="cat-group veh-infos"><summary><span>Plaques, téléphones et contrôles techniques</span><span>${ambulanceNames().length}</span></summary>${rows}</details>`;
 }
 function ambInfoOf(id){return (state.ambInfo||[]).find(v=>v.id===id)||{id}}
-const vehInfoHtml=(inf,kind)=>`<div class="vsl-info"><div><b>${esc(inf.id)}</b>${inf.plate?' · '+esc(inf.plate):''}</div><div>${inf.tel?'Tél : '+esc(inf.tel)+' · ':''}Contrôle technique : ${inf.ct?dateFR(inf.ct)+' '+ctPill(inf.ct):'non renseigné'}${inf.maj?' · MAJ '+esc(inf.maj):''}</div>${verifyLine(kind,inf.id)}<div class="veh-btns"><button type="button" class="small-btn" data-verif="${esc(inf.id)}" data-kind="${kind}">Date de vérification</button><button type="button" class="small-btn" data-vehinfo="${esc(inf.id)}" data-kind="${kind}">Modifier le véhicule</button><button type="button" class="small-btn danger-outline" data-vehdel="${esc(inf.id)}" data-kind="${kind}">Supprimer le véhicule</button></div></div>`
+const vehInfoHtml=(inf,kind)=>`<div class="vsl-info"><div><b>${esc(inf.id)}</b>${inf.plate?' · '+esc(inf.plate):''}</div><div>${inf.tel?'Tél : '+esc(inf.tel)+' · ':''}Contrôle technique : ${inf.ct?dateFR(inf.ct)+' '+ctPill(inf.ct):'non renseigné'}${inf.maj?' · MAJ '+esc(inf.maj):''}</div>${verifyLine(kind,inf.id)}<div class="veh-btns"><button type="button" class="small-btn" data-vehinfo="${esc(inf.id)}" data-kind="${kind}">Modifier le véhicule</button><button type="button" class="small-btn danger-outline" data-vehdel="${esc(inf.id)}" data-kind="${kind}">Supprimer le véhicule</button></div></div>`
 function ctPill(ct){if(!ct)return '';const st=dateStatus({expiry:ct,sourceFlag:null});return st==='Périmé'?'<span class="pill bad">Dépassé</span>':st==='Date courte'?'<span class="pill warn">Bientôt</span>':'<span class="pill good">À jour</span>'}
 function renderVsl(){
  const veh=$('#vehicleFilter').value||'Tous',q=$('#searchInput').value.trim().toLocaleLowerCase('fr');
@@ -279,20 +282,7 @@ function deleteVehicle(id,kind){
  if(kind==='vsl')state.vslInfo=state.vslInfo.filter(v=>v.id!==id);else{state.ambInfo=state.ambInfo.filter(v=>v.id!==id);state.zones=state.zones.filter(z=>z.split(' - ')[0]!==id)}
  $('#vehicleFilter').value='Tous';save();initFilters();renderInventory();toast('Véhicule supprimé');
 }
-let verifTarget=null;
-function openVerif(id,kind){
- verifTarget={id,kind};const x=verifyInfo(kind,id);
- $('#verifTitle').textContent=id;$('#verifInfo').textContent=`Dernière vérification : ${x.last?dateFR(x.last.slice(0,10)):'jamais'} · Échéance : ${x.next.toLocaleDateString('fr-FR')}`;
- $('#verifDialog').showModal();
-}
-$$('[data-vopt]').forEach(b=>b.onclick=()=>{
- if(!verifTarget)return;const {id,kind}=verifTarget,r=vehRec(kind,id),o=b.dataset.vopt;
- if(o==='now'){r.verifiedAt=nowISO();r.delay=null;r.nagAt=null;state.vehChecks[kind+':'+id]={}}
- else{r.delay=o;r.nagAt=null}
- $('#verifDialog').close();save();toast(o==='now'?'Date de vérification : aujourd’hui':'Date de vérification mise à jour');
-});
-$('#verifClose').onclick=()=>$('#verifDialog').close();
-function bindVehInfo(){$('#inventoryList').querySelectorAll('[data-verif]').forEach(b=>b.onclick=()=>openVerif(b.dataset.verif,b.dataset.kind));$('#inventoryList').querySelectorAll('[data-vehinfo]').forEach(b=>b.onclick=()=>openVslVeh(b.dataset.vehinfo,b.dataset.kind));$('#inventoryList').querySelectorAll('[data-vehdel]').forEach(b=>b.onclick=()=>deleteVehicle(b.dataset.vehdel,b.dataset.kind));const ab=$('#addAmbVehBtn');if(ab)ab.onclick=()=>openVslVeh(null,'amb')}
+function bindVehInfo(){$('#inventoryList').querySelectorAll('[data-vehinfo]').forEach(b=>b.onclick=()=>openVslVeh(b.dataset.vehinfo,b.dataset.kind));$('#inventoryList').querySelectorAll('[data-vehdel]').forEach(b=>b.onclick=()=>deleteVehicle(b.dataset.vehdel,b.dataset.kind));const ab=$('#addAmbVehBtn');if(ab)ab.onclick=()=>openVslVeh(null,'amb')}
 function openVslVeh(id,kind='vsl'){
  const v=id?(kind==='vsl'?vslInfoOf(id):ambInfoOf(id)):{};$('#vslKind').value=kind;$('#vslDialog .eyebrow').textContent=kind==='vsl'?'VSL / TAXI':'AMBULANCE';$('#vslId').placeholder=kind==='vsl'?'Ex. : V6':'Ex. : A10';$('#vslTitle').textContent=id?`Modifier ${id}`:(kind==='vsl'?'Ajouter un VSL / Taxi':'Ajouter une ambulance');$('#vslOrig').value=id||'';
  $('#vslId').value=v.id||'';$('#vslId').disabled=!!id;$('#vslPlate').value=v.plate||'';$('#vslTel').value=v.tel||'';$('#vslCt').value=v.ct||'';$('#vslDialog').showModal();
@@ -302,7 +292,7 @@ $('#vslSave').onclick=()=>{
  const kind=$('#vslKind').value,orig=$('#vslOrig').value,id=orig||$('#vslId').value.trim();if(!id){toast('Indiquez le nom du véhicule.');return}
  if(!orig&&[...vslNames(),...ambulanceNames()].some(n=>norm(n)===norm(id))){toast('Ce véhicule existe déjà.');return}
  const list=kind==='vsl'?state.vslInfo:state.ambInfo,rec={...((kind==='vsl'?vslInfoOf(orig):ambInfoOf(orig))||{}),id,plate:$('#vslPlate').value.trim(),tel:$('#vslTel').value.trim(),ct:$('#vslCt').value||''};
- const k=list.findIndex(v=>v.id===id);if(k>=0)list[k]=rec;else list.push(rec);
+ if(!orig)rec.dueBase=ymd(new Date(Date.now()+verifyDays()*864e5));const k=list.findIndex(v=>v.id===id);if(k>=0)list[k]=rec;else list.push(rec);
  $('#vslDialog').close();save();initFilters();renderInventory();toast(kind==='vsl'?'VSL / Taxi enregistré':'Ambulance enregistrée');
 };
 
@@ -319,7 +309,7 @@ function alertSets(list,isV){
   short:[...normal.filter(i=>dateStatus(i)==='Date courte').map(i=>[i,'Date courte']),...groups.filter(e=>sum(e).status==='Date courte').map(e=>[familyAlert(e),'Date courte'])],
   absent:[...normal.filter(i=>i.required>0&&!(Number(i.actual)>0)).map(i=>[i,'Absent']),...(isV?[]:groups.filter(e=>!(sum(e).qty>0)&&e.family.required>0).map(e=>[familyAlert(e),'Absent']))],
   missing:[...normal.filter(i=>Number(i.actual)>0&&i.actual<i.required).map(i=>[i,'Manquant / quantité insuffisante']),...(isV?[]:groups.filter(e=>sum(e).qty>0&&sum(e).qty<e.family.required).map(e=>[familyAlert(e),'Manquant / quantité insuffisante']))],
-  check:isV?[]:normal.filter(i=>['À contrôler (sans péremption)','À remplacer (sans péremption)','Date absente'].includes(dateStatus(i))).map(i=>[i,dateStatus(i)])
+  check:isV?[]:normal.filter(i=>['À contrôler (sans péremption)','À remplacer (sans péremption)','Date absente'].includes(dateStatus(i))&&!qtyZeroNoDate(i)).map(i=>[i,dateStatus(i)])
  };
 }
 function magAlertSets(){
@@ -383,7 +373,7 @@ function checkVerify(){
  for(const [kind,names] of [['amb',ambulanceNames()],['vsl',vslNames()]])for(const v of names){const x=verifyInfo(kind,v);if(!x.due)continue;const rec=kind==='vsl'?vslInfoOf(v):ambInfoOf(v);if(rec.nagAt&&(now-new Date(rec.nagAt))<864e5)continue;due.push({kind,v,x})}
  if(!due.length)return;
  const box=document.createElement('div');box.id='verifyBox';box.className='reminder';
- box.innerHTML=`<div><b>✓ Vérification à faire</b><br>${esc(due.slice(0,4).map(d=>d.v+' ('+(d.x.last?'dernière le '+new Date(d.x.last).toLocaleDateString('fr-FR'):'jamais vérifié')+')').join(', '))}${due.length>4?'…':''}</div><div class="reminder-btns"><button type="button" class="small-btn" id="verView">Voir</button><button type="button" class="small-btn" id="verLater">Plus tard</button></div>`;
+ box.innerHTML=`<div><b>✓ Vérification à faire</b><br>${esc(due.slice(0,4).map(d=>d.v+' ('+('échéance dépassée : '+d.x.next.toLocaleDateString('fr-FR'))+')').join(', '))}${due.length>4?'…':''}</div><div class="reminder-btns"><button type="button" class="small-btn" id="verView">Voir</button><button type="button" class="small-btn" id="verLater">Plus tard</button></div>`;
  floatHost().appendChild(box);
  $('#verLater').onclick=()=>{due.forEach(d=>{vehRec(d.kind,d.v).nagAt=nowISO()});box.remove();save()};
  $('#verView').onclick=()=>{const d=due[0];box.remove();setMode(d.kind);$('#vehicleFilter').value=d.v;buildVehBar();activateTab('inventory');renderInventory()};
@@ -485,7 +475,9 @@ function fixNames(){state.items.forEach(i=>{i.name=canonName(i.name)});(state.ma
 function dropZone(z){state.items=state.items.filter(i=>i.vehicle!==z);state.zones=state.zones.filter(x=>x!==z)}
 function ensureCats(){
  if(!state.vslSeeded){if(seed.vsl){state.items.push(...seed.vsl.items.map(x=>({...x})));state.vslInfo=seed.vsl.vehicles.map(x=>({...x}));state.vslGroups=[...seed.vsl.groups]}state.vslSeeded=true}
- if(!Array.isArray(state.ambInfo))state.ambInfo=[];if(!Array.isArray(state.shopping))state.shopping=[];if(!state.settings)state.settings={verifyDays:30};if(!state.vehChecks)state.vehChecks={};if(!state.verifyStart)state.verifyStart=nowISO();if(!Array.isArray(state.vslInfo))state.vslInfo=[];if(!Array.isArray(state.vslGroups))state.vslGroups=['Matériel','Autres'];
+ if(!Array.isArray(state.ambInfo))state.ambInfo=[];if(!Array.isArray(state.shopping))state.shopping=[];
+ if(!state.verifyV2){[['amb',ambulanceNames()],['vsl',vslNames()]].forEach(([k,ns])=>ns.forEach(n=>{const r=vehRec(k,n);r.dueBase='2027-01-01';r.delay=null;delete r.verifiedAt;delete r.nagAt}));state.vehChecks={};state.verifyV2=true}
+ [['amb',ambulanceNames()],['vsl',vslNames()]].forEach(([k,ns])=>ns.forEach(n=>{const r=vehRec(k,n);if(!r.dueBase)r.dueBase='2027-01-01'}));if(!state.settings)state.settings={verifyDays:30};if(!state.vehChecks)state.vehChecks={};if(!state.verifyStart)state.verifyStart=nowISO();if(!Array.isArray(state.vslInfo))state.vslInfo=[];if(!Array.isArray(state.vslGroups))state.vslGroups=['Matériel','Autres'];
  vslItems().forEach(i=>{if(i.category&&!state.vslGroups.includes(i.category))state.vslGroups.splice(Math.max(0,state.vslGroups.indexOf('Autres')),0,i.category)});
  if(!Array.isArray(state.magasin))state.magasin=seedMag();
  magPlaces();
@@ -631,14 +623,19 @@ $('#vehicleFilter').onchange=()=>{updateZoneFilter();renderInventory()};$('#zone
 $$('.tab').forEach(b=>b.onclick=()=>activateTab(b.dataset.tab));
 $('#clearHistoryBtn').onclick=()=>{if(confirm('Effacer tout l’historique des transferts ? Les transferts déjà effectués ne seront pas annulés.')){state.history=[];save();toast('Historique effacé')}};
 $('#exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify({...state,backupCreatedAt:nowISO(),formatVersion:2},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='sauvegarde-inventaire-ambulance-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(url);toast('Sauvegarde téléchargée')};
-$('#importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.items)||!Array.isArray(d.history))throw new Error('format');if(confirm('Remplacer les données actuelles par cette sauvegarde ?')){state={items:d.items,zones:d.zones||seed.zones,history:d.history,categories:d.categories||null,magPlaces:Array.isArray(d.magPlaces)?d.magPlaces:null,magasin:Array.isArray(d.magasin)?d.magasin:null,vslInfo:Array.isArray(d.vslInfo)?d.vslInfo:null,vslGroups:Array.isArray(d.vslGroups)?d.vslGroups:null,vslSeeded:!!d.vslSeeded,ambInfo:Array.isArray(d.ambInfo)?d.ambInfo:null,shopping:Array.isArray(d.shopping)?d.shopping:null,settings:d.settings&&typeof d.settings==='object'?d.settings:null,vehChecks:d.vehChecks&&typeof d.vehChecks==='object'?d.vehChecks:null,verifyStart:d.verifyStart||null};dropZone('A3 - SS/C');fixNames();ensureCats();save();initFilters();toast('Sauvegarde restaurée')}}catch(err){toast('Fichier de sauvegarde invalide.')}e.target.value=''};
+$('#importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.items)||!Array.isArray(d.history))throw new Error('format');if(confirm('Remplacer les données actuelles par cette sauvegarde ?')){state={items:d.items,zones:d.zones||seed.zones,history:d.history,categories:d.categories||null,magPlaces:Array.isArray(d.magPlaces)?d.magPlaces:null,magasin:Array.isArray(d.magasin)?d.magasin:null,vslInfo:Array.isArray(d.vslInfo)?d.vslInfo:null,vslGroups:Array.isArray(d.vslGroups)?d.vslGroups:null,vslSeeded:!!d.vslSeeded,ambInfo:Array.isArray(d.ambInfo)?d.ambInfo:null,shopping:Array.isArray(d.shopping)?d.shopping:null,settings:d.settings&&typeof d.settings==='object'?d.settings:null,vehChecks:d.vehChecks&&typeof d.vehChecks==='object'?d.vehChecks:null,verifyStart:d.verifyStart||null,verifyV2:!!d.verifyV2};dropZone('A3 - SS/C');fixNames();ensureCats();save();initFilters();toast('Sauvegarde restaurée')}}catch(err){toast('Fichier de sauvegarde invalide.')}e.target.value=''};
 $('#resetBtn').onclick=()=>{if(confirm('Réinitialiser l’application avec les données du fichier Excel ? Toutes les modifications et l’historique seront perdus.')){state={items:seed.items.map(x=>({...x})),zones:[...seed.zones],history:[]};ensureCats();save();initFilters();toast('Inventaire initial restauré')}};
 $('#itemFamily').innerHTML='<option value="">Aucune</option>'+FAMILY.map(f=>`<option value="${f.kind}">${esc(f.name)}</option>`).join('');$('#itemFamily').onchange=$('#itemVariant').oninput=syncVariantUI;$('#itemName').oninput=()=>{nameTouched=true};
 $('#cancelItemBtn').onclick=$('#closeItemBtn').onclick=()=>$('#itemDialog').close();
-$('#settingsBtn').onclick=()=>{$('#verifyDays').value=verifyDays();renderCats();$('#settingsDialog').showModal()};$('#closeSettingsBtn').onclick=()=>$('#settingsDialog').close();
+$('#settingsBtn').onclick=()=>{$('#verifyDays').value=verifyDays();renderVerifList();renderCats();$('#settingsDialog').showModal()};$('#closeSettingsBtn').onclick=()=>$('#settingsDialog').close();
 $('#addMagCatBtn').onclick=()=>{const v=$('#newMagCatInput').value.trim();if(!v)return;if(magPlaces().some(c=>norm(c)===norm(v))){toast('Cette catégorie existe déjà.');return}
  state.magPlaces.push(v);$('#newMagCatInput').value='';save();renderCats();toast('Catégorie ajoutée')};
-$('#verifyDays').onchange=()=>{state.settings.verifyDays=Math.min(365,Math.max(1,Number($('#verifyDays').value)||30));$('#verifyDays').value=state.settings.verifyDays;save();toast('Délai de vérification enregistré')};
+function renderVerifList(){
+ const row=(kind,v)=>{const x=verifyInfo(kind,v),rec=kind==='vsl'?vslInfoOf(v):ambInfoOf(v);return `<div class="verif-row"><div class="vr-main"><b>${esc(v)}</b> <span class="pill ${x.due?'bad':'good'}">${x.due?'Dépassée':'À jour'}</span><br><small>Échéance : ${x.next.toLocaleDateString('fr-FR')} · Dernière vérification : ${x.last?dateFR(x.last.slice(0,10)):'jamais'}${x.total?' · '+x.done+'/'+x.total+' familles':''}</small></div><div class="vr-opts">${Object.entries(DELAYS).map(([k,[l]])=>`<button type="button" class="chip${rec.delay===k?' active':''}" data-vk="${kind}" data-vid="${esc(v)}" data-vo="${k}">${l}</button>`).join('')}</div></div>`};
+ $('#verifList').innerHTML=`<div class="chip-label" style="margin-top:10px">Ambulances</div>${ambulanceNames().map(v=>row('amb',v)).join('')}<div class="chip-label" style="margin-top:10px">VSL / Taxi</div>${vslNames().map(v=>row('vsl',v)).join('')}`;
+ $$('[data-vk]').forEach(b=>b.onclick=()=>{const r=vehRec(b.dataset.vk,b.dataset.vid),o=b.dataset.vo;r.delay=r.delay===o?null:o;r.nagAt=null;save();renderVerifList()});
+}
+$('#verifyDays').onchange=()=>{state.settings.verifyDays=Math.min(365,Math.max(1,Number($('#verifyDays').value)||30));$('#verifyDays').value=state.settings.verifyDays;save();renderVerifList();toast('Délai de vérification enregistré')};
 $$('[data-vd]').forEach(b=>b.onclick=()=>{state.settings.verifyDays=Number(b.dataset.vd);$('#verifyDays').value=b.dataset.vd;save();toast('Délai de vérification enregistré')});
 $('#addCatBtn').onclick=()=>{const v=$('#newCatInput').value.trim(),a=$('#newCatAmb').checked,w=$('#newCatVsl').checked;if(!v)return;
  if(!a&&!w){toast('Choisissez Ambulance et/ou VSL / Taxi.');return}
@@ -646,7 +643,7 @@ $('#addCatBtn').onclick=()=>{const v=$('#newCatInput').value.trim(),a=$('#newCat
  if(a)insertCat(state.categories,v);if(w)insertCat(state.vslGroups,v);$('#newCatInput').value='';save();renderCats();toast('Catégorie ajoutée')};
 $('#themeBtn').onclick=()=>{document.body.classList.toggle('light');localStorage.setItem('inventaire-theme',document.body.classList.contains('light')?'light':'dark')};
 $('#itemDialog').addEventListener('close',()=>{if(!$('#editId').value){$('#itemForm').reset()}});
-(async()=>{try{seed=await loadSeed();const raw=localStorage.getItem(STORE);if(raw&&JSON.parse(raw).seedVersion!==seed.version){localStorage.setItem(STORE+'-ancienne-liste',raw);localStorage.removeItem(STORE)}const raw2=localStorage.getItem(STORE);if(raw2){const d=JSON.parse(raw2);state={items:Array.isArray(d.items)?d.items:seed.items.map(x=>({...x})),zones:Array.isArray(d.zones)?d.zones:[...seed.zones],history:Array.isArray(d.history)?d.history:[],categories:Array.isArray(d.categories)?d.categories:null,magPlaces:Array.isArray(d.magPlaces)?d.magPlaces:null,magasin:Array.isArray(d.magasin)?d.magasin:null,vslInfo:Array.isArray(d.vslInfo)?d.vslInfo:null,vslGroups:Array.isArray(d.vslGroups)?d.vslGroups:null,vslSeeded:!!d.vslSeeded,ambInfo:Array.isArray(d.ambInfo)?d.ambInfo:null,shopping:Array.isArray(d.shopping)?d.shopping:null,settings:d.settings&&typeof d.settings==='object'?d.settings:null,vehChecks:d.vehChecks&&typeof d.vehChecks==='object'?d.vehChecks:null,verifyStart:d.verifyStart||null}}else{state={items:seed.items.map(x=>({...x})),zones:[...seed.zones],history:[]}}dropZone('A3 - SS/C');fixNames();ensureCats();save();if(localStorage.getItem('inventaire-theme')==='light')document.body.classList.add('light');initFilters();render();if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});}catch(e){document.querySelector('main').innerHTML='<div class="empty">Impossible de charger les données initiales. Vérifie que le fichier inventory-seed.json est présent avec l’application.</div>';console.error(e)}})();
+(async()=>{try{seed=await loadSeed();const raw=localStorage.getItem(STORE);if(raw&&JSON.parse(raw).seedVersion!==seed.version){localStorage.setItem(STORE+'-ancienne-liste',raw);localStorage.removeItem(STORE)}const raw2=localStorage.getItem(STORE);if(raw2){const d=JSON.parse(raw2);state={items:Array.isArray(d.items)?d.items:seed.items.map(x=>({...x})),zones:Array.isArray(d.zones)?d.zones:[...seed.zones],history:Array.isArray(d.history)?d.history:[],categories:Array.isArray(d.categories)?d.categories:null,magPlaces:Array.isArray(d.magPlaces)?d.magPlaces:null,magasin:Array.isArray(d.magasin)?d.magasin:null,vslInfo:Array.isArray(d.vslInfo)?d.vslInfo:null,vslGroups:Array.isArray(d.vslGroups)?d.vslGroups:null,vslSeeded:!!d.vslSeeded,ambInfo:Array.isArray(d.ambInfo)?d.ambInfo:null,shopping:Array.isArray(d.shopping)?d.shopping:null,settings:d.settings&&typeof d.settings==='object'?d.settings:null,vehChecks:d.vehChecks&&typeof d.vehChecks==='object'?d.vehChecks:null,verifyStart:d.verifyStart||null,verifyV2:!!d.verifyV2}}else{state={items:seed.items.map(x=>({...x})),zones:[...seed.zones],history:[]}}dropZone('A3 - SS/C');fixNames();ensureCats();save();if(localStorage.getItem('inventaire-theme')==='light')document.body.classList.add('light');initFilters();render();if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});}catch(e){document.querySelector('main').innerHTML='<div class="empty">Impossible de charger les données initiales. Vérifie que le fichier inventory-seed.json est présent avec l’application.</div>';console.error(e)}})();
 
 $('#closeTransferBtn').onclick=()=>$('#transferDialog').close();$('#cancelTransferBtn').onclick=()=>$('#transferDialog').close();
 setTimeout(checkReminder,2500);setTimeout(checkVerify,3000);

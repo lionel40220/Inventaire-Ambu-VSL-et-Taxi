@@ -68,9 +68,10 @@
       <div class="dialog-head"><div><div class="eyebrow">RÉGLAGES · VERSION 19</div><h2>Catégories et sauvegarde</h2></div><button type="button" class="icon-btn" id="closeSettingsBtn" aria-label="Fermer">×</button></div>
       <details class="form-card fold" id="verifyCard" open>
         <summary><h3>Vérification des véhicules</h3></summary>
-        <p class="muted">Chaque véhicule (ambulance ou VSL / Taxi) doit être vérifié à intervalle régulier. La date de vérification d’un véhicule ne change que lorsque toutes ses familles de matériel sont cochées ✓. Un rappel flottant s’affiche si le délai est dépassé.</p>
+        <p class="muted">Chaque véhicule (ambulance ou VSL / Taxi) doit être vérifié à intervalle régulier. Un véhicule est vérifié uniquement lorsque toutes ses familles de matériel sont cochées ✓ dans l’onglet Véhicule. Le contour du véhicule devient rouge et un rappel s’affiche quand l’échéance est dépassée.</p>
         <label>Délai entre deux vérifications (jours)<input id="verifyDays" type="number" min="1" max="365" step="1"></label>
         <div class="chip-row" id="verifyPresets"><button type="button" class="chip" data-vd="7">7 j</button><button type="button" class="chip" data-vd="15">15 j</button><button type="button" class="chip" data-vd="30">1 mois</button><button type="button" class="chip" data-vd="60">2 mois</button><button type="button" class="chip" data-vd="90">3 mois</button></div>
+        <div id="verifList"></div>
       </details>
       <details class="form-card fold">
         <summary><h3>Catégories (ambulances et VSL / Taxi)</h3></summary><p class="muted">Créez, renommez ou supprimez vos catégories, puis choisissez avec les boutons si elles servent aux ambulances, aux VSL/Taxi ou aux deux. Supprimer ou retirer une catégorie déplace son matériel dans « Autres ».</p>
@@ -129,17 +130,6 @@
       <button type="button" class="secondary list-opt" data-list="hidden">🔕 Masquer l’alerte</button>
       <p class="muted">« Masquer l’alerte » retire le matériel de la liste des alertes : il reste visible dans cette liste et dans son véhicule.</p>
       <button type="button" class="danger-outline" id="listRemove">Retirer de toutes les listes</button>
-    </div>
-  </dialog>
-  <dialog id="verifDialog">
-    <div class="dialog-form">
-      <div class="dialog-head"><div><div class="eyebrow">DATE DE VÉRIFICATION</div><h2 id="verifTitle">Véhicule</h2></div><button type="button" class="icon-btn" id="verifClose" aria-label="Fermer">×</button></div>
-      <div id="verifInfo" class="hint"></div>
-      <button type="button" class="primary verif-opt" data-vopt="now">Maintenant</button>
-      <button type="button" class="secondary verif-opt" data-vopt="7d">7 jours</button>
-      <button type="button" class="secondary verif-opt" data-vopt="15d">15 jours</button>
-      <button type="button" class="secondary verif-opt" data-vopt="1m">1 mois</button>
-      <button type="button" class="secondary verif-opt" data-vopt="3m">3 mois</button>
     </div>
   </dialog>
   <dialog id="transferDialog">
