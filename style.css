@@ -149,3 +149,7 @@ details.fold[open]>summary{margin-bottom:8px}
 .verif-row small{color:var(--muted)}
 .vr-opts{display:flex;gap:5px;flex-wrap:nowrap}
 .vr-opts .chip{flex:1 1 0;min-width:0;padding:7px 2px;font-size:.72rem;text-align:center;white-space:nowrap}
+
+details.more{margin:6px 0;border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+details.more>summary{cursor:pointer;font-weight:700;color:var(--accent)}
+details.more[open]>summary{margin-bottom:8px}

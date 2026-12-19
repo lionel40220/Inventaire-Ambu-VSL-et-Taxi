@@ -16,7 +16,7 @@
       <button class="tab" data-tab="history">Historique</button>
     </nav>
     <section id="inventory" class="panel active">
-      <div class="section-head"><div><div class="eyebrow">PAR VÉHICULE ET COMPARTIMENT</div><h2>Matériel</h2></div></div>
+      <div class="section-head"><div><div class="eyebrow">PAR VÉHICULE ET COMPARTIMENT</div><h2>Matériel</h2></div><button class="primary" id="addItemBtn">＋ Ajouter</button></div>
       <div class="mode-switch"><button type="button" class="seg active" id="modeAmb">🚑 Ambulance</button><button type="button" class="seg" id="modeVsl">🚕 VSL / Taxi</button></div>
       <div id="vehBar" class="veh-bar"></div>
       <div id="zoneBar" class="zone-bar"></div>
@@ -49,16 +49,18 @@
       <div class="dialog-head"><div><div class="eyebrow">FICHE MATÉRIEL</div><h2 id="dialogTitle">Modifier le matériel</h2></div><button type="button" class="icon-btn" id="closeItemBtn" aria-label="Fermer">×</button></div>
       <input type="hidden" id="editId">
       <label>Désignation<input id="itemName" required></label>
-      <div class="form-row"><label>Véhicule<select id="itemVeh"></select></label><label id="itemZoneRow">Zone<select id="itemZone"></select></label></div>
+      <div class="form-row"><label id="itemVehRow">Véhicule<select id="itemVeh"></select></label><label id="itemZoneRow">Zone<select id="itemZone"></select></label></div>
       <input type="hidden" id="itemVehicle">
-      <label>Catégorie<select id="itemCategory"></select></label>
+      <label id="itemCatRow">Catégorie<select id="itemCategory"></select></label>
       <div class="form-row"><label>Quantité ARS<input id="itemRequired" type="number" min="0" step="1" value="0"></label><label>Quantité réelle<input id="itemActual" type="number" min="0" step="1" value="0"></label></div>
       <label>Date de péremption<input id="itemExpiry" type="date"></label>
-      <label>Remarque<input id="itemNote" placeholder="Ex. : à vérifier"></label>
-      <label>Emplacement<input id="itemLocation" placeholder="Emplacement librement modifiable"></label>
-      <div class="form-row"><label>Famille de variantes<select id="itemFamily"><option value="">Aucune</option></select></label><label>Variante<input id="itemVariant" list="variantList" placeholder="Ex. : XXL, Jaune, Size 6" disabled><datalist id="variantList"></datalist></label></div>
-      <label class="checkline"><input id="itemNonOp" type="checkbox"> Matériel présent mais <strong>non opérationnel</strong></label>
-      <label>Description du défaut<textarea id="itemDefect" rows="2" placeholder="Décrire le problème constaté"></textarea></label>
+      <label class="checkline"><input id="itemNonOp" type="checkbox"> <strong>Signaler</strong></label>
+      <label id="itemDefectRow">Description du défaut<textarea id="itemDefect" rows="2" placeholder="Décrire le problème constaté"></textarea></label>
+      <details class="more" id="itemMore"><summary>Plus d’options</summary>
+        <label>Remarque<input id="itemNote" placeholder="Ex. : à vérifier"></label>
+        <label>Emplacement<input id="itemLocation" placeholder="Emplacement librement modifiable"></label>
+        <div class="form-row"><label>Famille de variantes<select id="itemFamily"><option value="">Aucune</option></select></label><label>Variante<input id="itemVariant" list="variantList" placeholder="Ex. : XXL, Jaune, Size 6" disabled><datalist id="variantList"></datalist></label></div>
+      </details>
       <input id="itemReported" type="hidden">
       <div class="dialog-actions"><button type="button" class="danger-outline" id="deleteItemBtn">Supprimer</button><span></span><button type="button" class="secondary" id="cancelItemBtn">Annuler</button><button class="primary" id="saveItemBtn" value="save">Enregistrer</button></div>
     </form>
@@ -103,7 +105,7 @@
       <div class="dialog-head"><div><div class="eyebrow">STOCK DU MAGASIN</div><h2 id="magTitle">Matériel du magasin</h2></div><button type="button" class="icon-btn" id="magClose" aria-label="Fermer">×</button></div>
       <input type="hidden" id="magId">
       <label>Désignation<input id="magName"></label>
-      <label>Catégorie<select id="magPlace"></select></label>
+      <label id="magPlaceRow">Catégorie<select id="magPlace"></select></label>
       <div class="form-row"><label>/u<input id="magUnit" type="number" min="0" step="1"></label><label>Quantité<input id="magQty" type="number" min="0" step="1"></label></div>
       <label>Date(s) de péremption<input id="magDate" placeholder="Ex. : 08/29 ou 08/26 + 05/27"></label>
       <label>Remarque<input id="magNote"></label>

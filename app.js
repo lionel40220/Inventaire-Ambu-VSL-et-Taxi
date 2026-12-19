@@ -408,18 +408,21 @@ function renderMagasin(){
  const list=state.magasin.filter(m=>!q||(m.name+' '+m.place+' '+(m.note||'')).toLocaleLowerCase('fr').includes(q));
  const by=new Map();for(const p of magPlaces())by.set(p,[]);list.forEach(m=>{if(!by.has(m.place))by.set(m.place,[]);by.get(m.place).push(m)});
  let html='';for(const [p,l] of by){if(!l.length&&q)continue;const key='MAG||'+p,open=openCats.has(key)?openCats.get(key):(q!=='');
-  html+=`<details class="cat-group" data-key="${esc(key)}"${open?' open':''}><summary><span>${esc(p)}</span><span>${l.length}</span></summary>${l.map(magCard).join('')}</details>`}
+  html+=`<details class="cat-group" data-key="${esc(key)}"${open?' open':''}><summary><span>${esc(p)}</span><span class="sum-right"><span>${l.length}</span><button type="button" class="add-cat" data-addmag="${esc(p)}" aria-label="Ajouter du matériel dans ${esc(p)}">＋</button></span></summary>${l.map(magCard).join('')}</details>`}
  $('#magasinList').innerHTML=html||'<div class="empty">Aucun matériel ne correspond à cette recherche.</div>';
  $('#magasinList').querySelectorAll('details.cat-group').forEach(d=>d.addEventListener('toggle',()=>openCats.set(d.dataset.key,d.open)));
  $('#magasinList').querySelectorAll('[data-magedit]').forEach(b=>b.onclick=()=>openMag(b.dataset.magedit));
+ $('#magasinList').querySelectorAll('[data-addmag]').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();openMag(null,{place:b.dataset.addmag})});
  $('#magasinList').querySelectorAll('[data-magtransfer]').forEach(b=>b.onclick=()=>openMagTransfer(b.dataset.magtransfer));
 }
-function openMag(id=null){
+function openMag(id=null,pre=null){
  const m=id?state.magasin.find(x=>x.id===id):null;
  $('#magTitle').textContent=m?'Modifier le matériel du magasin':'Ajouter au magasin';$('#magId').value=m?.id||'';
  $('#magPlace').innerHTML=magPlaces().map(p=>`<option>${esc(p)}</option>`).join('');
  $('#magName').value=m?.name||'';$('#magPlace').value=m?.place||magPlaces()[0];$('#magUnit').value=m?.unit??'';$('#magQty').value=m?.qty??'';$('#magDate').value=m?.expiryRaw||'';$('#magNote').value=m?.note||'';
- $('#magDelete').style.display=m?'inline-block':'none';$('#magasinDialog').showModal();
+ $('#magDelete').style.display=m?'inline-block':'none';
+ if(!m&&pre&&pre.place){$('#magPlace').value=pre.place;$('#magTitle').textContent='Ajouter · '+pre.place}
+ $('#magPlaceRow').style.display=(!m&&pre&&pre.place)?'none':'';$('#magasinDialog').showModal();
 }
 $('#addMagBtn').onclick=()=>openMag();$('#magCancel').onclick=$('#magClose').onclick=()=>$('#magasinDialog').close();
 $('#magSave').onclick=()=>{
@@ -534,6 +537,8 @@ function renderMagCats(){
   if(k&&!state.magPlaces.includes('Autres'))state.magPlaces.push('Autres');
   state.magasin.forEach(m=>{if(m.place===c)m.place='Autres'});state.magPlaces=state.magPlaces.filter(x=>x!==c);save();renderCats();toast('Catégorie supprimée')});
 }
+$('#addItemBtn').onclick=()=>openEdit(null,{});
+$('#itemNonOp').addEventListener('change',()=>{$('#itemDefectRow').style.display=$('#itemNonOp').checked?'':'none'});
 function syncVehicle(){$('#itemVehicle').value=$('#itemDialog').dataset.fleet==='vsl'?$('#itemVeh').value:$('#itemVeh').value+' - '+$('#itemZone').value}
 function openEdit(id=null,pre=null){
  const i=id?state.items.find(x=>x.id===id):null,fleet=i?(isVsl(i)?'vsl':'amb'):invMode;
@@ -541,7 +546,15 @@ function openEdit(id=null,pre=null){
  {const names=fleet==='vsl'?vslNames():ambulanceNames(),[vv,zz]=i?i.vehicle.split(' - '):[pre?.vehicle||($('#vehicleFilter').value!=='Tous'?$('#vehicleFilter').value:names[0]),pre?.zone||($('#zoneFilter').value!=='Toutes'?$('#zoneFilter').value:'C')];
   fillSelect($('#itemVeh'),names);$('#itemVeh').value=names.includes(vv)?vv:names[0];fillOpts($('#itemZone'),ZONE_LABELS);$('#itemZone').value=['C','SS','T'].includes(zz)?zz:'C';$('#itemZoneRow').style.display=fleet==='vsl'?'none':'';$('#itemNote').value=i?.note||''}$('#dialogTitle').textContent=i?'Modifier le matériel':'Ajouter du matériel';$('#editId').value=i?.id||'';
  $('#itemName').value=i?.name||'';fillCategorySelect(i?.category||pre?.category||'',fleet);{const x=i?familyInfo(i):null;$('#itemFamily').value=x?x.family.kind:'';$('#itemVariant').value=x?.variant||'';nameTouched=!!i;syncVariantUI()}$('#itemRequired').value=i?.required??0;$('#itemActual').value=i?.actual??0;$('#itemExpiry').value=i?.expiry||'';$('#itemLocation').value=i?.location||'';$('#itemNonOp').checked=!!i?.nonOperational;$('#itemDefect').value=i?.defect||'';$('#itemReported').value=i?.reportedAt||'';
- $('#deleteItemBtn').style.display=i?'inline-block':'none';$('#itemDialog').showModal();
+ $('#deleteItemBtn').style.display=i?'inline-block':'none';
+ const ctx=!i&&pre?pre:{};
+ $('#itemVehRow').style.display=ctx.vehicle?'none':'';
+ $('#itemZoneRow').style.display=(fleet==='vsl'||ctx.zone)?'none':'';
+ $('#itemCatRow').style.display=ctx.category?'none':'';
+ $('#itemDefectRow').style.display=$('#itemNonOp').checked?'':'none';
+ $('#itemMore').open=!!(i&&(i.note||i.location||familyInfo(i)));
+ $('#dialogTitle').textContent=i?'Modifier le matériel':(ctx.category?'Ajouter · '+ctx.category:'Ajouter du matériel');
+ $('#itemDialog').showModal();
 }
 let tSrc=null;
 const earliest=(a,b)=>a&&b?(a<b?a:b):(a||b||null);
