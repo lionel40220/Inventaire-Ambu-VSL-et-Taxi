@@ -114,10 +114,10 @@ function openStatusList(kind,v,cls){
 $('#stClose').onclick=()=>$('#statusDialog').close();
 function bindDots(root){root.querySelectorAll('[data-dk]').forEach(d=>d.onclick=e=>{e.preventDefault();e.stopPropagation();if(d.dataset.dkind&&d.dataset.dv)openStatusList(d.dataset.dkind,d.dataset.dv,d.dataset.dk)})}
 function buildVehBar(){
- const vf=$('#vehicleFilter'),names=invMode==='vsl'?vslNames():ambulanceNames(),sl=$('#vehBar').scrollLeft,H=vehHealth(invMode);
- $('#vehBar').innerHTML=names.map(n=>`<button type="button" class="veh-btn${vf.value===n?' active':''}${verifyInfo(invMode,n).due?' overdue':''}" data-veh="${esc(n)}"><span class="vname">${esc(n)}</span>${dotsHtml(H.get(n)||{g:0,o:0,r:0},n,invMode)}</button>`).join('')+`<button type="button" class="veh-btn add" id="vehAddBtn" aria-label="${invMode==='vsl'?'Ajouter un VSL / Taxi':'Ajouter une ambulance'}">＋</button>`;$('#vehAddBtn').onclick=()=>openVslVeh(null,invMode);
+ const vf=$('#vehicleFilter'),names=invMode==='vsl'?vslNames():ambulanceNames(),sl=$('#vehBar').scrollLeft;
+ $('#vehBar').innerHTML=names.map(n=>`<button type="button" class="veh-btn${vf.value===n?' active':''}${verifyInfo(invMode,n).due?' overdue':''}" data-veh="${esc(n)}"><span class="vname">${esc(n)}</span></button>`).join('')+`<button type="button" class="veh-btn add" id="vehAddBtn" aria-label="${invMode==='vsl'?'Ajouter un VSL / Taxi':'Ajouter une ambulance'}">＋</button>`;$('#vehAddBtn').onclick=()=>openVslVeh(null,invMode);
  $('#vehBar').querySelectorAll('[data-veh]').forEach(b=>b.onclick=()=>{vf.value=vf.value===b.dataset.veh?'Tous':b.dataset.veh;renderInventory()});
- bindDots($('#vehBar'));$('#vehBar').scrollLeft=sl;
+ $('#vehBar').scrollLeft=sl;
 }
 function buildZoneBar(){
  const z=$('#zoneFilter');$('#zoneBar').style.display=invMode==='vsl'?'none':'';

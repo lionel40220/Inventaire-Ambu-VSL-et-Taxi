@@ -180,3 +180,7 @@ details.more[open]>summary{margin-bottom:8px}
 .st-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
 .st-main small{color:var(--muted)}
 #stTitle .dot{width:12px;height:12px;margin-right:4px}
+
+.veh-btn{flex-direction:row}
+.health{flex-wrap:nowrap;gap:6px}
+.health .hs{flex:1 1 0;min-width:0;justify-content:center;white-space:nowrap;font-size:.72rem;padding:5px 4px}
