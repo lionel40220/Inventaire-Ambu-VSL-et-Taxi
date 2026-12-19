@@ -153,3 +153,22 @@ details.fold[open]>summary{margin-bottom:8px}
 details.more{margin:6px 0;border:1px solid var(--line);border-radius:12px;padding:8px 12px}
 details.more>summary{cursor:pointer;font-weight:700;color:var(--accent)}
 details.more[open]>summary{margin-bottom:8px}
+
+/* points de santé */
+.veh-btn{display:inline-flex;flex-direction:column;align-items:center;gap:3px}
+.dots{display:flex;gap:4px}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;font-style:normal}
+.dot.g{background:#38d996}.dot.o{background:#ffb02e}.dot.r{background:#ff4d4d}
+.dot.off{opacity:.25}
+.dot.blink{animation:dotblink 1.2s ease-in-out infinite}
+@keyframes dotblink{0%,100%{opacity:1}50%{opacity:.25}}
+.health{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.8rem;color:var(--text)}
+.health span{display:inline-flex;align-items:center;gap:5px}
+.veh-btn.add .dots{display:none}
+
+.fam-actions{display:flex;gap:8px;margin:6px 0}
+.fam-edit-row{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
+.fam-edit-row .fe-name{flex:1;font-weight:700}
+.fam-edit-row label{display:flex;align-items:center;gap:6px;margin:0}
+.fam-edit-row input{width:64px}
+.fam-edit-row small{color:var(--muted);min-width:52px;text-align:right}

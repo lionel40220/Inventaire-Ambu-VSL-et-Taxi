@@ -51,14 +51,12 @@
       <label>Désignation<input id="itemName" required></label>
       <div class="form-row"><label id="itemVehRow">Véhicule<select id="itemVeh"></select></label><label id="itemZoneRow">Zone<select id="itemZone"></select></label></div>
       <input type="hidden" id="itemVehicle">
-      <label id="itemCatRow">Catégorie<select id="itemCategory"></select></label>
+      <div class="form-row" id="catLocRow"><label id="itemCatRow">Catégorie<select id="itemCategory"></select></label><label id="itemLocRow">Emplacement<input id="itemLocation" placeholder="Ex. : Tiroir 2"></label></div>
       <div class="form-row"><label>Quantité ARS<input id="itemRequired" type="number" min="0" step="1" value="0"></label><label>Quantité réelle<input id="itemActual" type="number" min="0" step="1" value="0"></label></div>
       <label>Date de péremption<input id="itemExpiry" type="date"></label>
       <label class="checkline"><input id="itemNonOp" type="checkbox"> <strong>Signaler</strong></label>
       <label id="itemDefectRow">Description du défaut<textarea id="itemDefect" rows="2" placeholder="Décrire le problème constaté"></textarea></label>
       <details class="more" id="itemMore"><summary>Plus d’options</summary>
-        <label>Remarque<input id="itemNote" placeholder="Ex. : à vérifier"></label>
-        <label>Emplacement<input id="itemLocation" placeholder="Emplacement librement modifiable"></label>
         <div class="form-row"><label>Famille de variantes<select id="itemFamily"><option value="">Aucune</option></select></label><label>Variante<input id="itemVariant" list="variantList" placeholder="Ex. : XXL, Jaune, Size 6" disabled><datalist id="variantList"></datalist></label></div>
       </details>
       <input id="itemReported" type="hidden">
@@ -108,7 +106,6 @@
       <label id="magPlaceRow">Catégorie<select id="magPlace"></select></label>
       <div class="form-row"><label>/u<input id="magUnit" type="number" min="0" step="1"></label><label>Quantité<input id="magQty" type="number" min="0" step="1"></label></div>
       <label>Date(s) de péremption<input id="magDate" placeholder="Ex. : 08/29 ou 08/26 + 05/27"></label>
-      <label>Remarque<input id="magNote"></label>
       <div class="dialog-actions"><button type="button" class="danger-outline" id="magDelete">Supprimer</button><span></span><button type="button" class="secondary" id="magCancel">Annuler</button><button type="button" class="primary" id="magSave">Enregistrer</button></div>
     </div>
   </dialog>
@@ -132,6 +129,22 @@
       <button type="button" class="secondary list-opt" data-list="hidden">🔕 Masquer l’alerte</button>
       <p class="muted">« Masquer l’alerte » retire le matériel de la liste des alertes : il reste visible dans cette liste et dans son véhicule.</p>
       <button type="button" class="danger-outline" id="listRemove">Retirer de toutes les listes</button>
+    </div>
+  </dialog>
+  <dialog id="famEditDialog">
+    <div class="dialog-form">
+      <div class="dialog-head"><div><div class="eyebrow">QUANTITÉS ARS</div><h2 id="famEditTitle">Variantes</h2></div><button type="button" class="icon-btn" id="famEditClose" aria-label="Fermer">×</button></div>
+      <div id="famEditRows"></div>
+      <div class="dialog-actions"><span></span><span></span><button type="button" class="secondary" id="famEditCancel">Annuler</button><button type="button" class="primary" id="famEditSave">Enregistrer</button></div>
+    </div>
+  </dialog>
+  <dialog id="famTransferDialog">
+    <div class="dialog-form">
+      <div class="dialog-head"><div><div class="eyebrow">TRANSFERT COMPLET</div><h2 id="ftTitle">Variantes</h2></div><button type="button" class="icon-btn" id="ftClose" aria-label="Fermer">×</button></div>
+      <div id="ftInfo" class="hint"></div>
+      <label id="ftVehLabel">Véhicule d’arrivée<select id="ftVeh"></select></label>
+      <label id="ftZoneRow">Zone d’arrivée<select id="ftZone"></select></label>
+      <div class="dialog-actions"><span></span><span></span><button type="button" class="secondary" id="ftCancel">Annuler</button><button type="button" class="primary" id="ftGo">Tout transférer</button></div>
     </div>
   </dialog>
   <dialog id="transferDialog">

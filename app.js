@@ -52,7 +52,9 @@ function entitySummary(items,family,controls=[]){
   const sts=items.map(itemStatus).sort((a,b)=>order.indexOf(a)-order.indexOf(b));
   return {qty:items.reduce((n,i)=>n+Number(i.actual||0),0),required:items.reduce((n,i)=>n+Number(i.required||0),0),expiry:items.map(i=>i.expiry).filter(Boolean).sort()[0]||null,status:sts[0]};
  }
- const qty=items.reduce((n,i)=>n+Number(i.actual||0),0),required=vsl?0:(family?family.required:items.reduce((n,i)=>n+Number(i.required||0),0));
+ const qty=items.reduce((n,i)=>n+Number(i.actual||0),0);
+ const varSum=items.reduce((n,i)=>n+Number(i.required||0),0),ctrlSum=controls.reduce((n,i)=>n+Number(i.required||0),0);
+ const required=vsl?0:(family?(varSum>0?varSum:(ctrlSum>0?ctrlSum:family.required)):varSum);
  const dated=[...items.filter(i=>Number(i.actual)>0),...controls].map(i=>i.expiry).filter(Boolean).sort();
  const expiry=dated[0]||null,ds=dateStatus({expiry,sourceFlag:null});
  let status;
@@ -84,9 +86,20 @@ function initFilters(){
  $('#modeAmb').classList.toggle('active',invMode==='amb');$('#modeVsl').classList.toggle('active',invMode==='vsl');
  $('#searchInput').placeholder=invMode==='vsl'?'Nom du matériel VSL / Taxi…':'Nom du matériel…';
 }
+const BAD_ST=['Périmé','Manquant / quantité insuffisante','Non opérationnel'],WARN_ST=['Date courte','À contrôler (sans péremption)','À remplacer (sans péremption)'];
+function vehHealth(kind){
+ const out=new Map();
+ for(const e of makeEntities(kind==='vsl'?vslItems():ambItems())){
+  const st=entitySummary(e.items,e.family,e.controlItems||[]).status,v=e.vehicle.split(' - ')[0],o=out.get(v)||out.set(v,{g:0,o:0,r:0}).get(v);
+  if(BAD_ST.includes(st))o.r++;else if(WARN_ST.includes(st))o.o++;else o.g++;
+ }
+ return out;
+}
+const dot=(c,n,t)=>`<i class="dot ${c}${n?' blink':' off'}" title="${n} ${t}"></i>`;
+const dotsHtml=h=>`<span class="dots">${dot('g',h.g,'conforme(s)')}${dot('o',h.o,'date(s) courte(s)')}${dot('r',h.r,'à traiter (périmé, quantité insuffisante ou absente)')}</span>`;
 function buildVehBar(){
- const vf=$('#vehicleFilter'),names=invMode==='vsl'?vslNames():ambulanceNames(),sl=$('#vehBar').scrollLeft;
- $('#vehBar').innerHTML=names.map(n=>`<button type="button" class="veh-btn${vf.value===n?' active':''}${verifyInfo(invMode,n).due?' overdue':''}" data-veh="${esc(n)}">${esc(n)}</button>`).join('')+`<button type="button" class="veh-btn add" id="vehAddBtn" aria-label="${invMode==='vsl'?'Ajouter un VSL / Taxi':'Ajouter une ambulance'}">＋</button>`;$('#vehAddBtn').onclick=()=>openVslVeh(null,invMode);
+ const vf=$('#vehicleFilter'),names=invMode==='vsl'?vslNames():ambulanceNames(),sl=$('#vehBar').scrollLeft,H=vehHealth(invMode);
+ $('#vehBar').innerHTML=names.map(n=>`<button type="button" class="veh-btn${vf.value===n?' active':''}${verifyInfo(invMode,n).due?' overdue':''}" data-veh="${esc(n)}"><span class="vname">${esc(n)}</span>${dotsHtml(H.get(n)||{g:0,o:0,r:0})}</button>`).join('')+`<button type="button" class="veh-btn add" id="vehAddBtn" aria-label="${invMode==='vsl'?'Ajouter un VSL / Taxi':'Ajouter une ambulance'}">＋</button>`;$('#vehAddBtn').onclick=()=>openVslVeh(null,invMode);
  $('#vehBar').querySelectorAll('[data-veh]').forEach(b=>b.onclick=()=>{vf.value=vf.value===b.dataset.veh?'Tous':b.dataset.veh;renderInventory()});
  $('#vehBar').scrollLeft=sl;
 }
@@ -141,10 +154,12 @@ function makeEntities(items){
  return entities;
 }
 function btns(i){return `<div class="item-actions"><button class="small-btn" data-edit="${esc(i.id)}">Modifier</button><button class="small-btn" data-transfer="${esc(i.id)}">Transférer</button></div>`}
-function itemMeta(i,opts={}){return `Réel <b>${i.actual==null?'—':(Number(i.actual)||0)}</b>${i.required?' / ARS '+i.required:''}${i.expiry?' · '+dateFR(i.expiry):(i.expiryRaw?' · '+esc(i.expiryRaw):'')}${i.nonOperational?' · Non opérationnel':''}${i.note?' · '+esc(i.note):''}${i.location&&!opts.noLoc?' · '+esc(i.location):''}`}
+function itemMeta(i,opts={}){return `Réel <b>${i.actual==null?'—':(Number(i.actual)||0)}</b>${i.required?' / ARS '+i.required:''}${i.expiry?' · '+dateFR(i.expiry):(i.expiryRaw?' · '+esc(i.expiryRaw):'')}${i.nonOperational?' · Non opérationnel':''}${i.location&&!opts.noLoc?' · '+esc(i.location):''}`}
 function itemLine(i,label,opts={}){
  return `<div class="variant-row">${btns(i)}<div class="variant-info">${label===false?'':`<strong>${esc(label||i.name)}</strong>`}<span>${itemMeta(i,opts)}</span>${i.defect?`<span class="defect-text">Défaut : ${esc(i.defect)}</span>`:''}</div></div>`;
 }
+const famIds=e=>e.items.map(i=>i.id).join(',');
+const famActions=e=>`<div class="fam-actions"><button type="button" class="small-btn" data-famedit="${famIds(e)}">Modifier</button><button type="button" class="small-btn" data-famtransfer="${famIds(e)}">Tout transférer</button></div>`;
 function familyRows(e){return familyVariants(e.family,e.items).map(v=>{const rows=e.items.filter(i=>variantName(i,e.family)===v);return rows.length?rows.map(i=>itemLine(i,v)).join(''):isVsl(e.items[0])?'':`<div class="variant-row"><div class="variant-info"><strong>${esc(v)}</strong><span>Réel 0 · aucun stock</span></div></div>`}).join('')+e.items.filter(i=>!variantName(i,e.family)).map(i=>itemLine(i,'Variante non renseignée')).join('')}
 const entBadge=e=>{const keys=e.family?['item:'+e.items[0].id+':'+e.family.kind]:e.items.map(i=>'item:'+i.id);for(const k of keys){const b=listBadge(k);if(b)return ' '+b}return ''};
 function entityCard(e){
@@ -153,7 +168,7 @@ function entityCard(e){
   return `<article class="item-card single">${btns(i)}<div class="entity-main"><div class="item-name">${esc(title)} ${pill}</div><div class="item-meta">${itemMeta(i)}</div>${i.defect?`<div class="item-meta defect-text">Défaut : ${esc(i.defect)}</div>`:''}</div></article>`}
  const details=e.family?familyRows(e):e.items.map((i,k)=>itemLine(i,i.location||('Ligne '+(k+1)),{noLoc:true})).join('');
  const meta=`Réel <b>${e.items.every(i=>i.actual==null)?'—':s.qty}</b>${s.required?' / ARS '+s.required:''}${s.expiry?' · '+dateFR(s.expiry):''}`;
- return `<article class="item-card"><details class="variant-details"><summary><span class="item-name">${esc(title)} ${pill}</span><span class="item-meta">${meta} · ${e.family?e.items.length+' variantes':e.items.length+' lignes'}</span></summary>${details}</details></article>`;
+ return `<article class="item-card"><details class="variant-details"><summary><span class="item-name">${esc(title)} ${pill}</span><span class="item-meta">${meta} · ${e.family?e.items.length+' variantes':e.items.length+' lignes'}</span></summary>${e.family?famActions(e):''}${details}</details></article>`;
 }
 
 function aggCard(a){
@@ -162,7 +177,7 @@ function aggCard(a){
  const status=S.map(x=>x.status).sort((x,y)=>STATUS_ORDER.indexOf(x)-STATUS_ORDER.indexOf(y))[0];
  const base=e=>e.vehicle.split(' - ')[0];
  const chips=E.map((e,k)=>`<span class="amb-chip${S[k].qty?'':' zero'}">${esc(base(e))} <b>${S[k].qty}</b></span>`).join('');
- const rows=E.map(e=>e.family?`<div class="amb-title">${esc(base(e))}</div>${familyRows(e)}`:(e.items.length>1?`<div class="amb-title">${esc(base(e))}</div>`+e.items.map((i,k)=>itemLine(i,i.location||('Ligne '+(k+1)),{noLoc:true})).join(''):itemLine(e.items[0],base(e)))).join('');
+ const rows=E.map(e=>e.family?`<div class="amb-title">${esc(base(e))}</div>${famActions(e)}${familyRows(e)}`:(e.items.length>1?`<div class="amb-title">${esc(base(e))}</div>`+e.items.map((i,k)=>itemLine(i,i.location||('Ligne '+(k+1)),{noLoc:true})).join(''):itemLine(e.items[0],base(e)))).join('');
  return `<article class="item-card"><details class="variant-details"><summary><span class="item-name">${esc(a.title)} <span class="pill ${badgeClass(status)}">${esc(status)}</span></span><span class="item-meta">Réel <b>${qty}</b>${req?' / ARS '+req:''}${exp?' · '+dateFR(exp):''}</span><span class="amb-chips">${chips}</span></summary>${rows}</details></article>`;
 }
 const ZONE_NAMES={C:'Cellule (C)',SS:'Sacs de secours (SS)','SS/C':'Sacs de secours / Cellule',T:'Tiroirs (T)'};
@@ -233,7 +248,7 @@ function verifyInfo(kind,v){
  const planned=new Date((rec.dueBase||'2027-01-01')+'T12:00:00'),deadline=planned;
  return {last,done,total:groups.length,due:groups.length>0&&todayLocal()>ymd(deadline),next:deadline,delay:rec.delay||null};
 }
-const verifyLine=(kind,v)=>{const x=verifyInfo(kind,v);return x.total?`<div>Vérification : familles vérifiées ${x.done}/${x.total}</div>`:''};
+const verifyLine=(kind,v)=>{const x=verifyInfo(kind,v),h=vehHealth(kind).get(v)||{g:0,o:0,r:0};return `<div class="health"><span><i class="dot g blink"></i> ${h.g} conforme(s)</span><span><i class="dot o blink"></i> ${h.o} date(s) courte(s)</span><span><i class="dot r blink"></i> ${h.r} à traiter</span></div>${x.total?`<div>Échéance de vérification : <b>${x.next.toLocaleDateString('fr-FR')}</b> ${x.due?'<span class="pill bad">Dépassée</span>':''} · familles vérifiées ${x.done}/${x.total}</div>`:''}`};
 const verifyLineOld=(kind,v)=>{const x=verifyInfo(kind,v);return `<div>Vérification : ${x.last?dateFR(x.last.slice(0,10)):'jamais'} · familles vérifiées ${x.done}/${x.total} ${x.total?(x.due?'<span class="pill bad">À vérifier</span>':'<span class="pill good">À jour</span>'):''}${x.total?` <small>(échéance le ${x.next.toLocaleDateString('fr-FR')})</small>`:''}</div>`};
 const chkBtn=(kind,v,g)=>{const ok=!!chkMap(kind,v)[g];return `<button type="button" class="chk ${ok?'ok':'ko'}" data-chk="1" data-ck="${kind}" data-cv="${esc(v)}" data-cg="${esc(g)}" aria-label="${ok?'Famille vérifiée':'Famille non vérifiée'}">${ok?'✓':'✕'}</button>`};
 function toggleCheck(kind,v,g){
@@ -258,7 +273,7 @@ const vehInfoHtml=(inf,kind)=>`<div class="vsl-info"><div><b>${esc(inf.id)}</b>$
 function ctPill(ct){if(!ct)return '';const st=dateStatus({expiry:ct,sourceFlag:null});return st==='Périmé'?'<span class="pill bad">Dépassé</span>':st==='Date courte'?'<span class="pill warn">Bientôt</span>':'<span class="pill good">À jour</span>'}
 function renderVsl(){
  const veh=$('#vehicleFilter').value||'Tous',q=$('#searchInput').value.trim().toLocaleLowerCase('fr');
- const filtered=vslItems().filter(i=>(veh==='Tous'||i.vehicle===veh)&&(!q||(i.name+' '+i.category+' '+(i.note||'')).toLocaleLowerCase('fr').includes(q)));
+ const filtered=vslItems().filter(i=>(veh==='Tous'||i.vehicle===veh)&&(!q||(i.name+' '+i.category).toLocaleLowerCase('fr').includes(q)));
  const byV=new Map();for(const e of makeEntities(filtered)){(byV.get(e.vehicle)||byV.set(e.vehicle,[]).get(e.vehicle)).push(e)}
  const rank=c=>{const k=state.vslGroups.indexOf(c);return k<0?999:k};
  let html='';
@@ -302,13 +317,13 @@ const ALERT_SRC=[['amb','Ambulances'],['vsl','VSL / Taxi'],['mag','Magasin']];
 function alertSets(list,isV){
  const source=effectiveInventoryItems(list),normal=source.filter(i=>!familyInfo(i)),groups=makeEntities(list).filter(e=>e.family);
  const sum=e=>entitySummary(e.items,e.family,e.controlItems||[]);
- const familyAlert=e=>{const s=sum(e);return {...e.items[0],_fam:e.family.kind,name:e.family.name,actual:s.qty,required:isV?0:e.family.required,vehicle:e.vehicle,expiry:s.expiry,nonOperational:e.items.some(i=>i.nonOperational),defect:e.items.find(i=>i.defect)?.defect||''}};
+ const familyAlert=e=>{const s=sum(e);return {...e.items[0],_fam:e.family.kind,name:e.family.name,actual:s.qty,required:isV?0:s.required,vehicle:e.vehicle,expiry:s.expiry,nonOperational:e.items.some(i=>i.nonOperational),defect:e.items.find(i=>i.defect)?.defect||''}};
  return {
   nonop:[...normal.filter(i=>i.nonOperational).map(i=>[i,'Non opérationnel']),...groups.flatMap(e=>e.items.filter(i=>i.nonOperational).map(i=>[i,'Non opérationnel']))],
   expired:[...normal.filter(i=>dateStatus(i)==='Périmé').map(i=>[i,'Périmé']),...groups.filter(e=>sum(e).status==='Périmé').map(e=>[familyAlert(e),'Périmé'])],
   short:[...normal.filter(i=>dateStatus(i)==='Date courte').map(i=>[i,'Date courte']),...groups.filter(e=>sum(e).status==='Date courte').map(e=>[familyAlert(e),'Date courte'])],
   absent:[...normal.filter(i=>i.required>0&&!(Number(i.actual)>0)).map(i=>[i,'Absent']),...(isV?[]:groups.filter(e=>!(sum(e).qty>0)&&e.family.required>0).map(e=>[familyAlert(e),'Absent']))],
-  missing:[...normal.filter(i=>Number(i.actual)>0&&i.actual<i.required).map(i=>[i,'Manquant / quantité insuffisante']),...(isV?[]:groups.filter(e=>sum(e).qty>0&&sum(e).qty<e.family.required).map(e=>[familyAlert(e),'Manquant / quantité insuffisante']))],
+  missing:[...normal.filter(i=>Number(i.actual)>0&&i.actual<i.required).map(i=>[i,'Manquant / quantité insuffisante']),...(isV?[]:groups.filter(e=>sum(e).qty>0&&sum(e).qty<sum(e).required).map(e=>[familyAlert(e),'Manquant / quantité insuffisante']))],
   check:isV?[]:normal.filter(i=>['À contrôler (sans péremption)','À remplacer (sans péremption)'].includes(dateStatus(i))).map(i=>[i,dateStatus(i)])
  };
 }
@@ -400,12 +415,12 @@ function parseMagDates(txt){
 function magStatus(m){if(m.qty===0)return 'Rupture';if(!m.expiry)return null;const s=dateStatus({expiry:m.expiry,sourceFlag:null});return s==='Périmé'||s==='Date courte'?s:null}
 function magCard(m){
  const st=magStatus(m),pill=st?`<span class="pill ${st==='Rupture'?'bad':badgeClass(st)}">${esc(st)}</span>`:'';
- const meta=[m.qty==null?null:`Qté <b>${m.qty}</b>`,m.unit!=null?'/u '+m.unit:null,m.expiryRaw?esc(m.expiryRaw):null,m.note?esc(m.note):null].filter(Boolean).join(' · ');
+ const meta=[m.qty==null?null:`Qté <b>${m.qty}</b>`,m.unit!=null?'/u '+m.unit:null,m.expiryRaw?esc(m.expiryRaw):null].filter(Boolean).join(' · ');
  return `<article class="item-card single"><div class="entity-main"><div class="item-name">${esc(m.name)} ${pill}</div><div class="item-meta">${meta||'—'}</div></div><div class="item-actions"><button class="small-btn" data-magedit="${esc(m.id)}">Modifier</button><button class="small-btn" data-magtransfer="${esc(m.id)}">Transférer</button></div></article>`;
 }
 function renderMagasin(){
  const q=$('#magasinSearch').value.trim().toLocaleLowerCase('fr');
- const list=state.magasin.filter(m=>!q||(m.name+' '+m.place+' '+(m.note||'')).toLocaleLowerCase('fr').includes(q));
+ const list=state.magasin.filter(m=>!q||(m.name+' '+m.place).toLocaleLowerCase('fr').includes(q));
  const by=new Map();for(const p of magPlaces())by.set(p,[]);list.forEach(m=>{if(!by.has(m.place))by.set(m.place,[]);by.get(m.place).push(m)});
  let html='';for(const [p,l] of by){if(!l.length&&q)continue;const key='MAG||'+p,open=openCats.has(key)?openCats.get(key):(q!=='');
   html+=`<details class="cat-group" data-key="${esc(key)}"${open?' open':''}><summary><span>${esc(p)}</span><span class="sum-right"><span>${l.length}</span><button type="button" class="add-cat" data-addmag="${esc(p)}" aria-label="Ajouter du matériel dans ${esc(p)}">＋</button></span></summary>${l.map(magCard).join('')}</details>`}
@@ -419,7 +434,7 @@ function openMag(id=null,pre=null){
  const m=id?state.magasin.find(x=>x.id===id):null;
  $('#magTitle').textContent=m?'Modifier le matériel du magasin':'Ajouter au magasin';$('#magId').value=m?.id||'';
  $('#magPlace').innerHTML=magPlaces().map(p=>`<option>${esc(p)}</option>`).join('');
- $('#magName').value=m?.name||'';$('#magPlace').value=m?.place||magPlaces()[0];$('#magUnit').value=m?.unit??'';$('#magQty').value=m?.qty??'';$('#magDate').value=m?.expiryRaw||'';$('#magNote').value=m?.note||'';
+ $('#magName').value=m?.name||'';$('#magPlace').value=m?.place||magPlaces()[0];$('#magUnit').value=m?.unit??'';$('#magQty').value=m?.qty??'';$('#magDate').value=m?.expiryRaw||'';
  $('#magDelete').style.display=m?'inline-block':'none';
  if(!m&&pre&&pre.place){$('#magPlace').value=pre.place;$('#magTitle').textContent='Ajouter · '+pre.place}
  $('#magPlaceRow').style.display=(!m&&pre&&pre.place)?'none':'';$('#magasinDialog').showModal();
@@ -428,7 +443,7 @@ $('#addMagBtn').onclick=()=>openMag();$('#magCancel').onclick=$('#magClose').onc
 $('#magSave').onclick=()=>{
  const name=$('#magName').value.trim();if(!name){toast('Indiquez une désignation.');return}
  const id=$('#magId').value,old=state.magasin.find(x=>x.id===id),num=v=>v===''?null:Math.max(0,Number(v)||0),raw=$('#magDate').value.trim();
- const m={...(old||{}),id:id||uid(),name,place:$('#magPlace').value,unit:num($('#magUnit').value),qty:num($('#magQty').value),expiryRaw:raw,expiry:parseMagDates(raw),note:$('#magNote').value.trim()};
+ const m={...(old||{}),id:id||uid(),name,place:$('#magPlace').value,unit:num($('#magUnit').value),qty:num($('#magQty').value),expiryRaw:raw,expiry:parseMagDates(raw),note:undefined};delete m.note;
  if(old){const c=[];if((old.qty==null?null:Number(old.qty))!==(m.qty==null?null:Number(m.qty)))c.push({field:'Quantité',from:old.qty==null?'—':String(old.qty),to:m.qty==null?'—':String(m.qty)});if((old.expiryRaw||'')!==(m.expiryRaw||''))c.push({field:'Date de péremption',from:old.expiryRaw||'aucune',to:m.expiryRaw||'aucune'});logChange('mag',m.name,m.place,'',c)}
  if(old)state.magasin[state.magasin.indexOf(old)]=m;else state.magasin.push(m);
  $('#magasinDialog').close();save();toast(old?'Matériel modifié':'Matériel ajouté');
@@ -469,7 +484,45 @@ function renderHistory(){
  $$('[data-delete-history]').forEach(b=>b.onclick=()=>{if(confirm('Supprimer cette ligne de l’historique ? Le mouvement déjà effectué ne sera pas annulé.')){state.history=state.history.filter(x=>x.id!==b.dataset.deleteHistory);save();toast('Entrée d’historique supprimée')}});
 }
 function render(){const a=document.querySelector('.panel.active')?.id||'inventory';({inventory:renderInventory,alerts:renderAlerts,magasin:renderMagasin,history:renderHistory}[a]||renderInventory)()}
-function bindItemActions(root){root.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>openEdit(b.dataset.edit));root.querySelectorAll('[data-transfer]').forEach(b=>b.onclick=()=>openTransfer(b.dataset.transfer))}
+function famItems(ids){const set=new Set(ids.split(','));return state.items.filter(i=>set.has(i.id))}
+let feItems=[],ftItems=[];
+function openFamEdit(ids){
+ feItems=famItems(ids);if(!feItems.length)return;const fam=familyInfo(feItems[0]).family;
+ $('#famEditTitle').textContent=fam.name+' · '+feItems[0].vehicle;
+ $('#famEditRows').innerHTML=feItems.map(i=>`<div class="fam-edit-row"><span class="fe-name">${esc(variantName(i,fam)||i.name)}</span><label>ARS<input type="number" min="0" step="1" data-fid="${esc(i.id)}" value="${Number(i.required)||0}"></label><small>Réel ${i.actual==null?'—':(Number(i.actual)||0)}</small></div>`).join('');
+ $('#famEditDialog').showModal();
+}
+$('#famEditSave').onclick=()=>{
+ let n=0;$$('#famEditRows [data-fid]').forEach(inp=>{const it=state.items.find(x=>x.id===inp.dataset.fid);if(!it)return;const v=Math.max(0,Math.floor(Number(inp.value)||0));
+  if(v!==(Number(it.required)||0)){const old={...it};it.required=v;logChange(isVsl(it)?'vsl':'amb',it.name,it.vehicle,it.category,itemChanges(old,it));n++}});
+ $('#famEditDialog').close();save();toast(n?'Quantités ARS modifiées':'Aucun changement');
+};
+$('#famEditCancel').onclick=$('#famEditClose').onclick=()=>$('#famEditDialog').close();
+function openFamTransfer(ids){
+ ftItems=famItems(ids).filter(i=>Number(i.actual)>0);if(!ftItems.length){toast('Aucune quantité à transférer.');return}
+ const first=ftItems[0],fam=familyInfo(first).family,fleet=isVsl(first)?'vsl':'amb',src=first.vehicle.split(' - ')[0];
+ $('#ftTitle').textContent=fam.name+' · '+first.vehicle;
+ $('#ftInfo').textContent=ftItems.map(i=>(variantName(i,fam)||i.name)+' : '+i.actual).join(' · ');
+ fillSelect($('#ftVeh'),(fleet==='vsl'?vslNames():ambulanceNames()).filter(v=>v!==src));
+ $('#ftVehLabel').firstChild.textContent=fleet==='vsl'?'VSL / Taxi d’arrivée':'Ambulance d’arrivée';
+ $('#ftZoneRow').style.display=fleet==='vsl'?'none':'';
+ fillOpts($('#ftZone'),ZONE_LABELS);$('#ftZone').value=zoneCode(first.vehicle);
+ $('#famTransferDialog').showModal();
+}
+$('#ftGo').onclick=()=>{
+ if(!ftItems.length)return;const first=ftItems[0],fam=familyInfo(first).family,fleet=isVsl(first)?'vsl':'amb',toV=$('#ftVeh').value;if(!toV){toast('Choisissez un véhicule.');return}
+ const toZone=fleet==='vsl'?toV:toV+' - '+$('#ftZone').value;let moved=0;
+ for(const src of ftItems){const q=Number(src.actual)||0;if(q<1)continue;const variant=variantName(src,fam)||'';
+  const dest=state.items.find(i=>i.vehicle===toZone&&i.id!==src.id&&familyInfo(i)?.family===fam&&(variantName(i,fam)||'')===variant&&!familyInfo(i).control);
+  if(dest){dest.actual=(Number(dest.actual)||0)+q;dest.expiry=earliest(dest.expiry,src.expiry)}
+  else state.items.push({...src,id:uid(),vehicle:toZone,required:0,actual:q,location:''});
+  src.actual=0;
+  state.history.push({id:uid(),timestamp:nowISO(),name:fam.name,variant,category:src.category,quantity:q,fromVehicle:src.vehicle,toVehicle:toZone,fromLocation:src.location||'',toLocation:dest?(dest.location||''):'',expiry:src.expiry||null,dateChanged:false,merged:!!dest,fleetFrom:fleet,fleetTo:fleet});moved+=q}
+ if(fleet==='amb'&&!state.zones.includes(toZone))state.zones.push(toZone);
+ $('#famTransferDialog').close();ftItems=[];save();initFilters();toast(moved+' unité(s) transférée(s)');
+};
+$('#ftCancel').onclick=$('#ftClose').onclick=()=>$('#famTransferDialog').close();
+function bindItemActions(root){root.querySelectorAll('[data-famedit]').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();openFamEdit(b.dataset.famedit)});root.querySelectorAll('[data-famtransfer]').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();openFamTransfer(b.dataset.famtransfer)});root.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>openEdit(b.dataset.edit));root.querySelectorAll('[data-transfer]').forEach(b=>b.onclick=()=>openTransfer(b.dataset.transfer))}
 function activateTab(tab){$$('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));$$('.panel').forEach(p=>p.classList.toggle('active',p.id===tab));render()}
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2300)}
 const todayLocal=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -479,6 +532,7 @@ function dropZone(z){state.items=state.items.filter(i=>i.vehicle!==z);state.zone
 function ensureCats(){
  if(!state.vslSeeded){if(seed.vsl){state.items.push(...seed.vsl.items.map(x=>({...x})));state.vslInfo=seed.vsl.vehicles.map(x=>({...x}));state.vslGroups=[...seed.vsl.groups]}state.vslSeeded=true}
  if(!Array.isArray(state.ambInfo))state.ambInfo=[];if(!Array.isArray(state.shopping))state.shopping=[];
+ if(!state.noteV){state.items.forEach(i=>{delete i.note});(state.magasin||[]).forEach(m=>{if(m.note&&/^Tailles/.test(m.note))m.name=m.name+' — '+m.note.replace(/^Tailles\s*:\s*/,'');delete m.note});state.noteV=true}
  if(!state.verifyV3){[...(state.ambInfo||[]),...(state.vslInfo||[])].forEach(r=>{r.delay=null});state.verifyV3=true}
  if(!state.verifyV2){[['amb',ambulanceNames()],['vsl',vslNames()]].forEach(([k,ns])=>ns.forEach(n=>{const r=vehRec(k,n);r.dueBase='2027-01-01';r.delay=null;delete r.verifiedAt;delete r.nagAt}));state.vehChecks={};state.verifyV2=true}
  [['amb',ambulanceNames()],['vsl',vslNames()]].forEach(([k,ns])=>ns.forEach(n=>{const r=vehRec(k,n);if(!r.dueBase)r.dueBase='2027-01-01'}));if(!state.settings)state.settings={verifyDays:30};if(!state.vehChecks)state.vehChecks={};if(!state.verifyStart)state.verifyStart=nowISO();if(!Array.isArray(state.vslInfo))state.vslInfo=[];if(!Array.isArray(state.vslGroups))state.vslGroups=['Matériel','Autres'];
@@ -544,15 +598,16 @@ function openEdit(id=null,pre=null){
  const i=id?state.items.find(x=>x.id===id):null,fleet=i?(isVsl(i)?'vsl':'amb'):invMode;
  $('#itemDialog').dataset.fleet=fleet;
  {const names=fleet==='vsl'?vslNames():ambulanceNames(),[vv,zz]=i?i.vehicle.split(' - '):[pre?.vehicle||($('#vehicleFilter').value!=='Tous'?$('#vehicleFilter').value:names[0]),pre?.zone||($('#zoneFilter').value!=='Toutes'?$('#zoneFilter').value:'C')];
-  fillSelect($('#itemVeh'),names);$('#itemVeh').value=names.includes(vv)?vv:names[0];fillOpts($('#itemZone'),ZONE_LABELS);$('#itemZone').value=['C','SS','T'].includes(zz)?zz:'C';$('#itemZoneRow').style.display=fleet==='vsl'?'none':'';$('#itemNote').value=i?.note||''}$('#dialogTitle').textContent=i?'Modifier le matériel':'Ajouter du matériel';$('#editId').value=i?.id||'';
+  fillSelect($('#itemVeh'),names);$('#itemVeh').value=names.includes(vv)?vv:names[0];fillOpts($('#itemZone'),ZONE_LABELS);$('#itemZone').value=['C','SS','T'].includes(zz)?zz:'C';$('#itemZoneRow').style.display=fleet==='vsl'?'none':'';}$('#dialogTitle').textContent=i?'Modifier le matériel':'Ajouter du matériel';$('#editId').value=i?.id||'';
  $('#itemName').value=i?.name||'';fillCategorySelect(i?.category||pre?.category||'',fleet);{const x=i?familyInfo(i):null;$('#itemFamily').value=x?x.family.kind:'';$('#itemVariant').value=x?.variant||'';nameTouched=!!i;syncVariantUI()}$('#itemRequired').value=i?.required??0;$('#itemActual').value=i?.actual??0;$('#itemExpiry').value=i?.expiry||'';$('#itemLocation').value=i?.location||'';$('#itemNonOp').checked=!!i?.nonOperational;$('#itemDefect').value=i?.defect||'';$('#itemReported').value=i?.reportedAt||'';
  $('#deleteItemBtn').style.display=i?'inline-block':'none';
  const ctx=!i&&pre?pre:{};
  $('#itemVehRow').style.display=ctx.vehicle?'none':'';
  $('#itemZoneRow').style.display=(fleet==='vsl'||ctx.zone)?'none':'';
  $('#itemCatRow').style.display=ctx.category?'none':'';
+ if(ctx.category)$('#itemExpiry').parentElement.insertAdjacentElement('afterend',$('#itemLocRow'));else $('#itemCatRow').insertAdjacentElement('afterend',$('#itemLocRow'));
  $('#itemDefectRow').style.display=$('#itemNonOp').checked?'':'none';
- $('#itemMore').open=!!(i&&(i.note||i.location||familyInfo(i)));
+ $('#itemMore').open=!!(i&&familyInfo(i));
  $('#dialogTitle').textContent=i?'Modifier le matériel':(ctx.category?'Ajouter · '+ctx.category:'Ajouter du matériel');
  $('#itemDialog').showModal();
 }
@@ -605,7 +660,7 @@ $('#itemForm').addEventListener('submit',e=>{
  const item={...(old||{}),id:id||uid(),name:canonName($('#itemName').value.trim()),vehicle:$('#itemVehicle').value,category:$('#itemCategory').value||'Autres',required:Math.max(0,Number($('#itemRequired').value)||0),actual:Math.max(0,Number($('#itemActual').value)||0),expiry:$('#itemExpiry').value||null,location:$('#itemLocation').value.trim(),nonOperational:$('#itemNonOp').checked,defect:$('#itemDefect').value.trim(),reportedAt:$('#itemNonOp').checked?(old?.reportedAt||todayLocal()):'',sourceFlag:null};
  {const f=FAMILY.find(x=>x.kind===$('#itemFamily').value);if(f){item.variantOf=f.kind;item.variant=$('#itemVariant').value.trim()}else{delete item.variantOf;delete item.variant}}
  if($('#itemDialog').dataset.fleet==='vsl')item.fleet='vsl';else{delete item.fleet;if(!state.zones.includes(item.vehicle))state.zones.push(item.vehicle)}
- item.note=$('#itemNote').value.trim();
+ delete item.note;
  if(old)logChange(isVsl(item)?'vsl':'amb',item.name,item.vehicle+(item.location?' · '+item.location:''),item.category,itemChanges(old,item));
  if(old)state.items[state.items.indexOf(old)]=item;else state.items.push(item);
  $('#itemDialog').close();save();initFilters();toast(old?'Matériel modifié':'Matériel ajouté');
@@ -637,7 +692,7 @@ $('#vehicleFilter').onchange=()=>{updateZoneFilter();renderInventory()};$('#zone
 $$('.tab').forEach(b=>b.onclick=()=>activateTab(b.dataset.tab));
 $('#clearHistoryBtn').onclick=()=>{if(confirm('Effacer tout l’historique des transferts ? Les transferts déjà effectués ne seront pas annulés.')){state.history=[];save();toast('Historique effacé')}};
 $('#exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify({...state,backupCreatedAt:nowISO(),formatVersion:2},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='sauvegarde-inventaire-ambulance-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(url);toast('Sauvegarde téléchargée')};
-$('#importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.items)||!Array.isArray(d.history))throw new Error('format');if(confirm('Remplacer les données actuelles par cette sauvegarde ?')){state={items:d.items,zones:d.zones||seed.zones,history:d.history,categories:d.categories||null,magPlaces:Array.isArray(d.magPlaces)?d.magPlaces:null,magasin:Array.isArray(d.magasin)?d.magasin:null,vslInfo:Array.isArray(d.vslInfo)?d.vslInfo:null,vslGroups:Array.isArray(d.vslGroups)?d.vslGroups:null,vslSeeded:!!d.vslSeeded,ambInfo:Array.isArray(d.ambInfo)?d.ambInfo:null,shopping:Array.isArray(d.shopping)?d.shopping:null,settings:d.settings&&typeof d.settings==='object'?d.settings:null,vehChecks:d.vehChecks&&typeof d.vehChecks==='object'?d.vehChecks:null,verifyStart:d.verifyStart||null,verifyV2:!!d.verifyV2,verifyV3:!!d.verifyV3};dropZone('A3 - SS/C');fixNames();ensureCats();save();initFilters();toast('Sauvegarde restaurée')}}catch(err){toast('Fichier de sauvegarde invalide.')}e.target.value=''};
+$('#importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.items)||!Array.isArray(d.history))throw new Error('format');if(confirm('Remplacer les données actuelles par cette sauvegarde ?')){state={items:d.items,zones:d.zones||seed.zones,history:d.history,categories:d.categories||null,magPlaces:Array.isArray(d.magPlaces)?d.magPlaces:null,magasin:Array.isArray(d.magasin)?d.magasin:null,vslInfo:Array.isArray(d.vslInfo)?d.vslInfo:null,vslGroups:Array.isArray(d.vslGroups)?d.vslGroups:null,vslSeeded:!!d.vslSeeded,ambInfo:Array.isArray(d.ambInfo)?d.ambInfo:null,shopping:Array.isArray(d.shopping)?d.shopping:null,settings:d.settings&&typeof d.settings==='object'?d.settings:null,vehChecks:d.vehChecks&&typeof d.vehChecks==='object'?d.vehChecks:null,verifyStart:d.verifyStart||null,verifyV2:!!d.verifyV2,verifyV3:!!d.verifyV3,noteV:!!d.noteV};dropZone('A3 - SS/C');fixNames();ensureCats();save();initFilters();toast('Sauvegarde restaurée')}}catch(err){toast('Fichier de sauvegarde invalide.')}e.target.value=''};
 $('#resetBtn').onclick=()=>{if(confirm('Réinitialiser l’application avec les données du fichier Excel ? Toutes les modifications et l’historique seront perdus.')){state={items:seed.items.map(x=>({...x})),zones:[...seed.zones],history:[]};ensureCats();save();initFilters();toast('Inventaire initial restauré')}};
 $('#itemFamily').innerHTML='<option value="">Aucune</option>'+FAMILY.map(f=>`<option value="${f.kind}">${esc(f.name)}</option>`).join('');$('#itemFamily').onchange=$('#itemVariant').oninput=syncVariantUI;$('#itemName').oninput=()=>{nameTouched=true};
 $('#cancelItemBtn').onclick=$('#closeItemBtn').onclick=()=>$('#itemDialog').close();
@@ -659,7 +714,7 @@ $('#addCatBtn').onclick=()=>{const v=$('#newCatInput').value.trim(),a=$('#newCat
  if(a)insertCat(state.categories,v);if(w)insertCat(state.vslGroups,v);$('#newCatInput').value='';save();renderCats();toast('Catégorie ajoutée')};
 $('#themeBtn').onclick=()=>{document.body.classList.toggle('light');localStorage.setItem('inventaire-theme',document.body.classList.contains('light')?'light':'dark')};
 $('#itemDialog').addEventListener('close',()=>{if(!$('#editId').value){$('#itemForm').reset()}});
-(async()=>{try{seed=await loadSeed();const raw=localStorage.getItem(STORE);if(raw&&JSON.parse(raw).seedVersion!==seed.version){localStorage.setItem(STORE+'-ancienne-liste',raw);localStorage.removeItem(STORE)}const raw2=localStorage.getItem(STORE);if(raw2){const d=JSON.parse(raw2);state={items:Array.isArray(d.items)?d.items:seed.items.map(x=>({...x})),zones:Array.isArray(d.zones)?d.zones:[...seed.zones],history:Array.isArray(d.history)?d.history:[],categories:Array.isArray(d.categories)?d.categories:null,magPlaces:Array.isArray(d.magPlaces)?d.magPlaces:null,magasin:Array.isArray(d.magasin)?d.magasin:null,vslInfo:Array.isArray(d.vslInfo)?d.vslInfo:null,vslGroups:Array.isArray(d.vslGroups)?d.vslGroups:null,vslSeeded:!!d.vslSeeded,ambInfo:Array.isArray(d.ambInfo)?d.ambInfo:null,shopping:Array.isArray(d.shopping)?d.shopping:null,settings:d.settings&&typeof d.settings==='object'?d.settings:null,vehChecks:d.vehChecks&&typeof d.vehChecks==='object'?d.vehChecks:null,verifyStart:d.verifyStart||null,verifyV2:!!d.verifyV2,verifyV3:!!d.verifyV3}}else{state={items:seed.items.map(x=>({...x})),zones:[...seed.zones],history:[]}}dropZone('A3 - SS/C');fixNames();ensureCats();save();if(localStorage.getItem('inventaire-theme')==='light')document.body.classList.add('light');initFilters();render();if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});}catch(e){document.querySelector('main').innerHTML='<div class="empty">Impossible de charger les données initiales. Vérifie que le fichier inventory-seed.json est présent avec l’application.</div>';console.error(e)}})();
+(async()=>{try{seed=await loadSeed();const raw=localStorage.getItem(STORE);if(raw&&JSON.parse(raw).seedVersion!==seed.version){localStorage.setItem(STORE+'-ancienne-liste',raw);localStorage.removeItem(STORE)}const raw2=localStorage.getItem(STORE);if(raw2){const d=JSON.parse(raw2);state={items:Array.isArray(d.items)?d.items:seed.items.map(x=>({...x})),zones:Array.isArray(d.zones)?d.zones:[...seed.zones],history:Array.isArray(d.history)?d.history:[],categories:Array.isArray(d.categories)?d.categories:null,magPlaces:Array.isArray(d.magPlaces)?d.magPlaces:null,magasin:Array.isArray(d.magasin)?d.magasin:null,vslInfo:Array.isArray(d.vslInfo)?d.vslInfo:null,vslGroups:Array.isArray(d.vslGroups)?d.vslGroups:null,vslSeeded:!!d.vslSeeded,ambInfo:Array.isArray(d.ambInfo)?d.ambInfo:null,shopping:Array.isArray(d.shopping)?d.shopping:null,settings:d.settings&&typeof d.settings==='object'?d.settings:null,vehChecks:d.vehChecks&&typeof d.vehChecks==='object'?d.vehChecks:null,verifyStart:d.verifyStart||null,verifyV2:!!d.verifyV2,verifyV3:!!d.verifyV3,noteV:!!d.noteV}}else{state={items:seed.items.map(x=>({...x})),zones:[...seed.zones],history:[]}}dropZone('A3 - SS/C');fixNames();ensureCats();save();if(localStorage.getItem('inventaire-theme')==='light')document.body.classList.add('light');initFilters();render();if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});}catch(e){document.querySelector('main').innerHTML='<div class="empty">Impossible de charger les données initiales. Vérifie que le fichier inventory-seed.json est présent avec l’application.</div>';console.error(e)}})();
 
 $('#closeTransferBtn').onclick=()=>$('#transferDialog').close();$('#cancelTransferBtn').onclick=()=>$('#transferDialog').close();
 setTimeout(checkReminder,2500);setTimeout(checkVerify,3000);
