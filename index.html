@@ -131,6 +131,17 @@
       <button type="button" class="danger-outline" id="listRemove">Retirer de toutes les listes</button>
     </div>
   </dialog>
+  <dialog id="verifDialog">
+    <div class="dialog-form">
+      <div class="dialog-head"><div><div class="eyebrow">DATE DE VÉRIFICATION</div><h2 id="verifTitle">Véhicule</h2></div><button type="button" class="icon-btn" id="verifClose" aria-label="Fermer">×</button></div>
+      <div id="verifInfo" class="hint"></div>
+      <button type="button" class="primary verif-opt" data-vopt="now">Maintenant</button>
+      <button type="button" class="secondary verif-opt" data-vopt="7d">7 jours</button>
+      <button type="button" class="secondary verif-opt" data-vopt="15d">15 jours</button>
+      <button type="button" class="secondary verif-opt" data-vopt="1m">1 mois</button>
+      <button type="button" class="secondary verif-opt" data-vopt="3m">3 mois</button>
+    </div>
+  </dialog>
   <dialog id="transferDialog">
     <form id="transferFormModal" class="dialog-form">
       <div class="dialog-head"><div><div class="eyebrow">MOUVEMENT DE STOCK</div><h2>Transférer le matériel</h2></div><button type="button" class="icon-btn" id="closeTransferBtn" aria-label="Fermer">×</button></div>

@@ -84,9 +84,10 @@ function initFilters(){
  $('#searchInput').placeholder=invMode==='vsl'?'Nom du matériel VSL / Taxi…':'Nom du matériel…';
 }
 function buildVehBar(){
- const vf=$('#vehicleFilter'),names=invMode==='vsl'?vslNames():ambulanceNames();
- $('#vehBar').innerHTML=names.map(n=>`<button type="button" class="veh-btn${vf.value===n?' active':''}" data-veh="${esc(n)}">${esc(n)}</button>`).join('')+`<button type="button" class="veh-btn add" id="vehAddBtn" aria-label="${invMode==='vsl'?'Ajouter un VSL / Taxi':'Ajouter une ambulance'}">＋</button>`;$('#vehAddBtn').onclick=()=>openVslVeh(null,invMode);
- $('#vehBar').querySelectorAll('[data-veh]').forEach(b=>b.onclick=()=>{vf.value=vf.value===b.dataset.veh?'Tous':b.dataset.veh;buildVehBar();renderInventory()});
+ const vf=$('#vehicleFilter'),names=invMode==='vsl'?vslNames():ambulanceNames(),sl=$('#vehBar').scrollLeft;
+ $('#vehBar').innerHTML=names.map(n=>`<button type="button" class="veh-btn${vf.value===n?' active':''}${verifyInfo(invMode,n).due?' overdue':''}" data-veh="${esc(n)}">${esc(n)}</button>`).join('')+`<button type="button" class="veh-btn add" id="vehAddBtn" aria-label="${invMode==='vsl'?'Ajouter un VSL / Taxi':'Ajouter une ambulance'}">＋</button>`;$('#vehAddBtn').onclick=()=>openVslVeh(null,invMode);
+ $('#vehBar').querySelectorAll('[data-veh]').forEach(b=>b.onclick=()=>{vf.value=vf.value===b.dataset.veh?'Tous':b.dataset.veh;renderInventory()});
+ $('#vehBar').scrollLeft=sl;
 }
 function buildZoneBar(){
  const z=$('#zoneFilter');$('#zoneBar').style.display=invMode==='vsl'?'none':'';
@@ -170,6 +171,7 @@ const openCats=new Map(),catData=new Map();
 const zoneCode=v=>v.includes(' - ')?v.split(' - ').slice(1).join(' - ').trim():'';
 function catRank(zc,c){const k=(CAT_ORDER[zc==='SS/C'?'SS':zc]||[]).indexOf(c);if(k>=0)return k;if(/^Tiroir \d/.test(c))return 50+parseInt(c.slice(7));return c==='Autres'?99:90}
 function renderInventory(){
+ buildVehBar();
  if(invMode==='vsl'){renderVsl();return}
  const veh=$('#vehicleFilter').value||'Tous',zone=$('#zoneFilter').value||'Toutes',q=$('#searchInput').value.trim().toLocaleLowerCase('fr');
  const filtered=ambItems().filter(i=>(veh==='Tous'||i.vehicle.startsWith(veh+' - '))&&(zone==='Toutes'||zoneCode(i.vehicle)===zone)&&(!q||(i.name+' '+i.category+' '+i.location+' '+i.vehicle).toLocaleLowerCase('fr').includes(q)));
@@ -222,17 +224,20 @@ const verifyDays=()=>Math.max(1,Number(state.settings&&state.settings.verifyDays
 function vehRec(kind,id){const list=kind==='vsl'?state.vslInfo:state.ambInfo;let r=list.find(v=>v.id===id);if(!r){r={id};list.push(r)}return r}
 function vehGroups(kind,v){const its=kind==='vsl'?vslItems().filter(i=>i.vehicle===v):ambItems().filter(i=>i.vehicle.split(' - ')[0]===v);return [...new Set(its.map(i=>kind==='vsl'?i.category:zoneCode(i.vehicle)+'|'+i.category))]}
 const chkMap=(kind,v)=>(state.vehChecks&&state.vehChecks[kind+':'+v])||{};
+const addMonths=(d,m)=>{const x=new Date(d);x.setMonth(x.getMonth()+m);return x};
+const DELAYS={'7d':['7 jours',d=>new Date(d.getTime()+7*864e5)],'15d':['15 jours',d=>new Date(d.getTime()+15*864e5)],'1m':['1 mois',d=>addMonths(d,1)],'3m':['3 mois',d=>addMonths(d,3)]};
 function verifyInfo(kind,v){
- const rec=kind==='vsl'?vslInfoOf(v):ambInfoOf(v),groups=vehGroups(kind,v),m=chkMap(kind,v),done=groups.filter(g=>m[g]).length,last=rec.verifiedAt||null,ref=last||state.verifyStart,days=Math.floor((Date.now()-new Date(ref))/864e5);
- return {last,done,total:groups.length,days,due:groups.length>0&&days>=verifyDays(),next:new Date(new Date(ref).getTime()+verifyDays()*864e5)};
+ const rec=kind==='vsl'?vslInfoOf(v):ambInfoOf(v),groups=vehGroups(kind,v),m=chkMap(kind,v),done=groups.filter(g=>m[g]).length,last=rec.verifiedAt||null,ref=new Date(last||state.verifyStart);
+ const planned=new Date(ref.getTime()+verifyDays()*864e5),deadline=rec.delay&&DELAYS[rec.delay]?DELAYS[rec.delay][1](planned):planned;
+ return {last,done,total:groups.length,due:groups.length>0&&Date.now()>=deadline.getTime(),next:deadline,delay:rec.delay||null};
 }
-const verifyLine=(kind,v)=>{const x=verifyInfo(kind,v);return `<div>Vérification : ${x.last?dateFR(x.last.slice(0,10)):'jamais'} · familles vérifiées ${x.done}/${x.total} ${x.total?(x.due?'<span class="pill bad">À vérifier</span>':'<span class="pill good">À jour</span>'):''}${x.total?` <small>(prochaine avant le ${x.next.toLocaleDateString('fr-FR')})</small>`:''}</div>`};
+const verifyLine=(kind,v)=>{const x=verifyInfo(kind,v);return `<div>Vérification : ${x.last?dateFR(x.last.slice(0,10)):'jamais'} · familles vérifiées ${x.done}/${x.total} ${x.total?(x.due?'<span class="pill bad">À vérifier</span>':'<span class="pill good">À jour</span>'):''}${x.total?` <small>(échéance le ${x.next.toLocaleDateString('fr-FR')})</small>`:''}</div>`};
 const chkBtn=(kind,v,g)=>{const ok=!!chkMap(kind,v)[g];return `<button type="button" class="chk ${ok?'ok':'ko'}" data-chk="1" data-ck="${kind}" data-cv="${esc(v)}" data-cg="${esc(g)}" aria-label="${ok?'Famille vérifiée':'Famille non vérifiée'}">${ok?'✓':'✕'}</button>`};
 function toggleCheck(kind,v,g){
  const k=kind+':'+v;state.vehChecks[k]=state.vehChecks[k]||{};
  if(state.vehChecks[k][g])delete state.vehChecks[k][g];else state.vehChecks[k][g]=nowISO();
  const groups=vehGroups(kind,v);
- if(groups.length&&groups.every(x=>state.vehChecks[k][x])){const r=vehRec(kind,v);r.verifiedAt=nowISO();r.nagAt=null;state.vehChecks[k]={};toast(`${v} entièrement vérifié : date mise à jour`)}
+ if(groups.length&&groups.every(x=>state.vehChecks[k][x])){const r=vehRec(kind,v);r.verifiedAt=nowISO();r.nagAt=null;r.delay=null;state.vehChecks[k]={};toast(`${v} entièrement vérifié : date mise à jour`)}
  save();
 }
 const addBtn=(veh,zone,cat)=>`<button type="button" class="add-cat" data-addcat="1" data-av="${esc(veh||'')}" data-az="${esc(zone||'')}" data-ac="${esc(cat||'')}" aria-label="Ajouter du matériel dans ${esc(cat||'')}">＋</button>`;
@@ -246,7 +251,7 @@ function ambInfoBlock(veh){
  return `<details class="cat-group veh-infos"><summary><span>Plaques, téléphones et contrôles techniques</span><span>${ambulanceNames().length}</span></summary>${rows}</details>`;
 }
 function ambInfoOf(id){return (state.ambInfo||[]).find(v=>v.id===id)||{id}}
-const vehInfoHtml=(inf,kind)=>`<div class="vsl-info"><div><b>${esc(inf.id)}</b>${inf.plate?' · '+esc(inf.plate):''}</div><div>${inf.tel?'Tél : '+esc(inf.tel)+' · ':''}Contrôle technique : ${inf.ct?dateFR(inf.ct)+' '+ctPill(inf.ct):'non renseigné'}${inf.maj?' · MAJ '+esc(inf.maj):''}</div>${verifyLine(kind,inf.id)}<div class="veh-btns"><button type="button" class="small-btn" data-vehinfo="${esc(inf.id)}" data-kind="${kind}">Modifier le véhicule</button><button type="button" class="small-btn danger-outline" data-vehdel="${esc(inf.id)}" data-kind="${kind}">Supprimer le véhicule</button></div></div>`
+const vehInfoHtml=(inf,kind)=>`<div class="vsl-info"><div><b>${esc(inf.id)}</b>${inf.plate?' · '+esc(inf.plate):''}</div><div>${inf.tel?'Tél : '+esc(inf.tel)+' · ':''}Contrôle technique : ${inf.ct?dateFR(inf.ct)+' '+ctPill(inf.ct):'non renseigné'}${inf.maj?' · MAJ '+esc(inf.maj):''}</div>${verifyLine(kind,inf.id)}<div class="veh-btns"><button type="button" class="small-btn" data-verif="${esc(inf.id)}" data-kind="${kind}">Date de vérification</button><button type="button" class="small-btn" data-vehinfo="${esc(inf.id)}" data-kind="${kind}">Modifier le véhicule</button><button type="button" class="small-btn danger-outline" data-vehdel="${esc(inf.id)}" data-kind="${kind}">Supprimer le véhicule</button></div></div>`
 function ctPill(ct){if(!ct)return '';const st=dateStatus({expiry:ct,sourceFlag:null});return st==='Périmé'?'<span class="pill bad">Dépassé</span>':st==='Date courte'?'<span class="pill warn">Bientôt</span>':'<span class="pill good">À jour</span>'}
 function renderVsl(){
  const veh=$('#vehicleFilter').value||'Tous',q=$('#searchInput').value.trim().toLocaleLowerCase('fr');
@@ -274,7 +279,20 @@ function deleteVehicle(id,kind){
  if(kind==='vsl')state.vslInfo=state.vslInfo.filter(v=>v.id!==id);else{state.ambInfo=state.ambInfo.filter(v=>v.id!==id);state.zones=state.zones.filter(z=>z.split(' - ')[0]!==id)}
  $('#vehicleFilter').value='Tous';save();initFilters();renderInventory();toast('Véhicule supprimé');
 }
-function bindVehInfo(){$('#inventoryList').querySelectorAll('[data-vehinfo]').forEach(b=>b.onclick=()=>openVslVeh(b.dataset.vehinfo,b.dataset.kind));$('#inventoryList').querySelectorAll('[data-vehdel]').forEach(b=>b.onclick=()=>deleteVehicle(b.dataset.vehdel,b.dataset.kind));const ab=$('#addAmbVehBtn');if(ab)ab.onclick=()=>openVslVeh(null,'amb')}
+let verifTarget=null;
+function openVerif(id,kind){
+ verifTarget={id,kind};const x=verifyInfo(kind,id);
+ $('#verifTitle').textContent=id;$('#verifInfo').textContent=`Dernière vérification : ${x.last?dateFR(x.last.slice(0,10)):'jamais'} · Échéance : ${x.next.toLocaleDateString('fr-FR')}`;
+ $('#verifDialog').showModal();
+}
+$$('[data-vopt]').forEach(b=>b.onclick=()=>{
+ if(!verifTarget)return;const {id,kind}=verifTarget,r=vehRec(kind,id),o=b.dataset.vopt;
+ if(o==='now'){r.verifiedAt=nowISO();r.delay=null;r.nagAt=null;state.vehChecks[kind+':'+id]={}}
+ else{r.delay=o;r.nagAt=null}
+ $('#verifDialog').close();save();toast(o==='now'?'Date de vérification : aujourd’hui':'Date de vérification mise à jour');
+});
+$('#verifClose').onclick=()=>$('#verifDialog').close();
+function bindVehInfo(){$('#inventoryList').querySelectorAll('[data-verif]').forEach(b=>b.onclick=()=>openVerif(b.dataset.verif,b.dataset.kind));$('#inventoryList').querySelectorAll('[data-vehinfo]').forEach(b=>b.onclick=()=>openVslVeh(b.dataset.vehinfo,b.dataset.kind));$('#inventoryList').querySelectorAll('[data-vehdel]').forEach(b=>b.onclick=()=>deleteVehicle(b.dataset.vehdel,b.dataset.kind));const ab=$('#addAmbVehBtn');if(ab)ab.onclick=()=>openVslVeh(null,'amb')}
 function openVslVeh(id,kind='vsl'){
  const v=id?(kind==='vsl'?vslInfoOf(id):ambInfoOf(id)):{};$('#vslKind').value=kind;$('#vslDialog .eyebrow').textContent=kind==='vsl'?'VSL / TAXI':'AMBULANCE';$('#vslId').placeholder=kind==='vsl'?'Ex. : V6':'Ex. : A10';$('#vslTitle').textContent=id?`Modifier ${id}`:(kind==='vsl'?'Ajouter un VSL / Taxi':'Ajouter une ambulance');$('#vslOrig').value=id||'';
  $('#vslId').value=v.id||'';$('#vslId').disabled=!!id;$('#vslPlate').value=v.plate||'';$('#vslTel').value=v.tel||'';$('#vslCt').value=v.ct||'';$('#vslDialog').showModal();
