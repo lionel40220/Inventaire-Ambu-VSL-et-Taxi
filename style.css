@@ -172,3 +172,11 @@ details.more[open]>summary{margin-bottom:8px}
 .fam-edit-row label{display:flex;align-items:center;gap:6px;margin:0}
 .fam-edit-row input{width:64px}
 .fam-edit-row small{color:var(--muted);min-width:52px;text-align:right}
+
+.dots{gap:9px}
+.dot[data-dk]{position:relative;cursor:pointer}
+.dot[data-dk]::after{content:'';position:absolute;inset:-9px}
+.health .hs{cursor:pointer;padding:4px 8px;border:1px solid var(--line);border-radius:999px}
+.st-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.st-main small{color:var(--muted)}
+#stTitle .dot{width:12px;height:12px;margin-right:4px}
