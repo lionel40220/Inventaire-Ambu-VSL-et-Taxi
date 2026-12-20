@@ -217,3 +217,7 @@ details.more[open]>summary{margin-bottom:8px}
 .health .hs-top b{font-weight:800}
 .health .hs-lab{font-size:inherit;color:var(--text);white-space:nowrap}
 .health .hs .dot{width:9px;height:9px;min-width:9px}
+
+.ico-item{display:inline-flex;align-items:center;gap:5px;margin-right:14px;white-space:nowrap}
+.ico-line{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
+.ico-line .ico-item{margin-right:0}
