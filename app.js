@@ -428,7 +428,7 @@ function parseMagDates(txt){
   m=t.match(/^(\d{1,2})\/(\d{2,4})$/);if(m&&+m[1]>=1&&+m[1]<=12){let y=+m[2];if(y<100)y+=2000;ds.push(new Date(y,+m[1]-1,1))}}
  if(!ds.length)return null;const d=new Date(Math.min(...ds));return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')
 }
-function magStatus(m){if(m.qty===0)return 'Rupture';if(!m.expiry)return null;const s=dateStatus({expiry:m.expiry,sourceFlag:null});return s==='Périmé'||s==='Date courte'?s:null}
+function magStatus(m){if(m.qty===0)return 'Rupture';if(m.expiry){const s=dateStatus({expiry:m.expiry,sourceFlag:null});if(s==='Périmé'||s==='Date courte')return s;return Number(m.qty)>0?'Conforme':null}return Number(m.qty)>0?'Conforme (sans péremption)':null}
 function magCard(m){
  const st=magStatus(m),pill=st?`<span class="pill ${st==='Rupture'?'bad':badgeClass(st)}">${esc(st)}</span>`:'';
  const meta=[m.qty==null?null:`Qté <b>${m.qty}</b>`,m.unit!=null?'/u '+m.unit:null,m.expiryRaw?esc(m.expiryRaw):null].filter(Boolean).join(' · ');

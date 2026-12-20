@@ -184,3 +184,8 @@ details.more[open]>summary{margin-bottom:8px}
 .veh-btn{flex-direction:row}
 .health{flex-wrap:nowrap;gap:6px}
 .health .hs{flex:1 1 0;min-width:0;justify-content:center;white-space:nowrap;font-size:.72rem;padding:5px 4px}
+
+/* voyants : le point ne doit jamais s'écraser */
+.dot{flex:0 0 auto;min-width:10px;width:10px;height:10px}
+.health .hs .dot{margin-right:2px}
+.health .hs{gap:6px}
