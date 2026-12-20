@@ -1,4 +1,4 @@
-const CACHE='inventaire-ambulance-v31';
+const CACHE='inventaire-ambulance-v32';
 const FILES=['./','./index.html','./style.css?v=19','./app.js?v=19','./inventory-seed.json','./manifest.webmanifest'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));

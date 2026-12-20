@@ -64,8 +64,8 @@ function entitySummary(items,family,controls=[]){
  else status=ds==='Date absente'&&!vsl?(qty===0?'Manquant / quantité insuffisante':'Conforme (sans péremption)'):ds;
  return {qty,required,expiry,status};
 }
-const qtyZeroNoDate=i=>i.actual!=null&&(Number(i.actual)||0)===0&&dateStatus(i)==='Date absente';
-function itemStatus(i){if(i.nonOperational)return 'Non opérationnel';const ds=dateStatus(i);if(ds==='Périmé')return ds;if(i.actual<i.required||qtyZeroNoDate(i))return 'Manquant / quantité insuffisante';if(ds==='Date absente'&&i.actual!=null)return 'Conforme (sans péremption)';return ds}
+const qtyZeroNoDate=i=>i.actual!=null&&(Number(i.actual)||0)===0&&!i.expiry;
+function itemStatus(i){if(i.nonOperational)return 'Non opérationnel';const ds=dateStatus(i);if(ds==='Périmé')return ds;if(i.actual<i.required||qtyZeroNoDate(i))return 'Manquant / quantité insuffisante';if(!i.expiry&&i.actual!=null)return 'Conforme (sans péremption)';return ds}
 function badgeClass(s){if(s==='Absent')return 'bad';if(s==='Conforme'||s==='Conforme (sans péremption)')return 'good';if(s==='Date courte'||s==='À contrôler (sans péremption)')return 'warn';if(s==='Non opérationnel'||s==='Périmé'||s==='Manquant / quantité insuffisante'||s==='À remplacer (sans péremption)'||s==='Date absente')return 'bad';return 'info'}
 const isVsl=i=>i.fleet==='vsl';
 const ambItems=()=>state.items.filter(i=>!isVsl(i)),vslItems=()=>state.items.filter(isVsl);
@@ -86,7 +86,7 @@ function initFilters(){
  $('#modeAmb').classList.toggle('active',invMode==='amb');$('#modeVsl').classList.toggle('active',invMode==='vsl');
  $('#searchInput').placeholder=invMode==='vsl'?'Nom du matériel VSL / Taxi…':'Nom du matériel…';
 }
-const BAD_ST=['Périmé','Manquant / quantité insuffisante','Non opérationnel'],WARN_ST=['Date courte','À contrôler (sans péremption)','À remplacer (sans péremption)'];
+const BAD_ST=['Périmé','Manquant / quantité insuffisante','Non opérationnel'],WARN_ST=['Date courte'];
 function vehHealth(kind){
  const out=new Map();
  for(const e of makeEntities(kind==='vsl'?vslItems():ambItems())){
@@ -328,7 +328,7 @@ $('#vslSave').onclick=()=>{
 };
 
 let alertSrc='all',alertType='all';
-const ALERT_TYPES=[['nonop','À signaler · matériel non opérationnel','Non opérationnel'],['expired','Périmés','Périmés'],['short','Dates courtes · 6 mois','Dates courtes'],['absent','Matériel absent (réel à 0)','Absent'],['missing','Quantités insuffisantes (réel inférieur à l’ARS)','Quantité insuffisante'],['check','À contrôler ou remplacer','À contrôler']];
+const ALERT_TYPES=[['nonop','À signaler · matériel non opérationnel','Non opérationnel'],['expired','Périmés','Périmés'],['short','Dates courtes · 6 mois','Dates courtes'],['absent','Matériel absent (réel à 0)','Absent'],['missing','Quantités insuffisantes (réel inférieur à l’ARS)','Quantité insuffisante']];
 const ALERT_SRC=[['amb','Ambulances'],['vsl','VSL / Taxi'],['mag','Magasin']];
 function alertSets(list,isV){
  const source=effectiveInventoryItems(list),normal=source.filter(i=>!familyInfo(i)),groups=makeEntities(list).filter(e=>e.family);
@@ -340,7 +340,7 @@ function alertSets(list,isV){
   short:[...normal.filter(i=>dateStatus(i)==='Date courte').map(i=>[i,'Date courte']),...groups.filter(e=>sum(e).status==='Date courte').map(e=>[familyAlert(e),'Date courte'])],
   absent:[...normal.filter(i=>i.required>0&&!(Number(i.actual)>0)).map(i=>[i,'Absent']),...(isV?[]:groups.filter(e=>!(sum(e).qty>0)&&e.family.required>0).map(e=>[familyAlert(e),'Absent']))],
   missing:[...normal.filter(i=>Number(i.actual)>0&&i.actual<i.required).map(i=>[i,'Manquant / quantité insuffisante']),...(isV?[]:groups.filter(e=>sum(e).qty>0&&sum(e).qty<sum(e).required).map(e=>[familyAlert(e),'Manquant / quantité insuffisante']))],
-  check:isV?[]:normal.filter(i=>['À contrôler (sans péremption)','À remplacer (sans péremption)'].includes(dateStatus(i))).map(i=>[i,dateStatus(i)])
+  check:[]
  };
 }
 function magAlertSets(){
