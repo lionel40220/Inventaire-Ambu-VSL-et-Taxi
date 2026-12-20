@@ -209,3 +209,11 @@ details.more[open]>summary{margin-bottom:8px}
 /* clignotement plus doux : les couleurs restent lisibles */
 @keyframes dotblink{0%,100%{opacity:1}50%{opacity:.7}}
 .dot.o{background:#ffa826;box-shadow:0 0 8px rgba(255,168,38,.85)}
+
+/* compteurs : point + nombre + libellé sur UNE ligne, les 3 sur la même rangée */
+.health{display:flex;flex-wrap:nowrap;gap:5px;width:100%}
+.health .hs{flex:1 1 auto;min-width:0;flex-direction:row;align-items:center;justify-content:center;gap:4px;padding:6px 5px;white-space:nowrap;overflow:hidden;font-size:clamp(.58rem,2.85vw,.74rem);line-height:1.1}
+.health .hs-top{display:inline-flex;align-items:center;gap:4px;font-size:inherit}
+.health .hs-top b{font-weight:800}
+.health .hs-lab{font-size:inherit;color:var(--text);white-space:nowrap}
+.health .hs .dot{width:9px;height:9px;min-width:9px}
