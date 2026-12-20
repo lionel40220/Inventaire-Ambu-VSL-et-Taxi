@@ -189,3 +189,13 @@ details.more[open]>summary{margin-bottom:8px}
 .dot{flex:0 0 auto;min-width:10px;width:10px;height:10px}
 .health .hs .dot{margin-right:2px}
 .health .hs{gap:6px}
+
+/* voyants : orange net, texte contenu dans les boutons */
+.dot.o{background:#ff9f1a;box-shadow:0 0 6px rgba(255,159,26,.7)}
+.dot.g{box-shadow:0 0 6px rgba(56,217,150,.6)}
+.dot.r{box-shadow:0 0 6px rgba(255,77,77,.7)}
+.dot,.dot.blink{width:10px;height:10px;min-width:10px;flex:none;border-radius:50%}
+@keyframes dotblink{0%,100%{opacity:1}50%{opacity:.5}}
+.health{gap:6px}
+.health .hs{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;padding:7px 4px;font-size:.78rem;white-space:nowrap;overflow:hidden}
+.health .hs>span{overflow:hidden;text-overflow:ellipsis;min-width:0}

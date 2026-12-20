@@ -264,7 +264,7 @@ function verifyInfo(kind,v){
  const planned=new Date((rec.dueBase||'2027-01-01')+'T12:00:00'),deadline=planned;
  return {last,done,total:groups.length,due:groups.length>0&&todayLocal()>ymd(deadline),next:deadline,delay:rec.delay||null};
 }
-const verifyLine=(kind,v)=>{const x=verifyInfo(kind,v),h=vehHealth(kind).get(v)||{g:0,o:0,r:0};return `<div class="health"><span class="hs" data-dk="g" data-dkind="${kind}" data-dv="${esc(v)}"><i class="dot g blink"></i> ${h.g} conforme(s)</span><span class="hs" data-dk="o" data-dkind="${kind}" data-dv="${esc(v)}"><i class="dot o blink"></i> ${h.o} date(s) courte(s)</span><span class="hs" data-dk="r" data-dkind="${kind}" data-dv="${esc(v)}"><i class="dot r blink"></i> ${h.r} à traiter</span></div>${x.total?`<div>Échéance de vérification : <b>${x.next.toLocaleDateString('fr-FR')}</b> ${x.due?'<span class="pill bad">Dépassée</span>':''} · familles vérifiées ${x.done}/${x.total}</div>`:''}`};
+const verifyLine=(kind,v)=>{const x=verifyInfo(kind,v),h=vehHealth(kind).get(v)||{g:0,o:0,r:0};return `<div class="health"><span class="hs" data-dk="g" data-dkind="${kind}" data-dv="${esc(v)}"><i class="dot g blink"></i><span>${h.g} ${h.g>1?'conformes':'conforme'}</span></span><span class="hs" data-dk="o" data-dkind="${kind}" data-dv="${esc(v)}"><i class="dot o blink"></i><span>${h.o} ${h.o>1?'dates courtes':'date courte'}</span></span><span class="hs" data-dk="r" data-dkind="${kind}" data-dv="${esc(v)}"><i class="dot r blink"></i><span>${h.r} à traiter</span></span></div>${x.total?`<div>Échéance de vérification : <b>${x.next.toLocaleDateString('fr-FR')}</b> ${x.due?'<span class="pill bad">Dépassée</span>':''} · familles vérifiées ${x.done}/${x.total}</div>`:''}`};
 const verifyLineOld=(kind,v)=>{const x=verifyInfo(kind,v);return `<div>Vérification : ${x.last?dateFR(x.last.slice(0,10)):'jamais'} · familles vérifiées ${x.done}/${x.total} ${x.total?(x.due?'<span class="pill bad">À vérifier</span>':'<span class="pill good">À jour</span>'):''}${x.total?` <small>(échéance le ${x.next.toLocaleDateString('fr-FR')})</small>`:''}</div>`};
 const chkBtn=(kind,v,g)=>{const ok=!!chkMap(kind,v)[g];return `<button type="button" class="chk ${ok?'ok':'ko'}" data-chk="1" data-ck="${kind}" data-cv="${esc(v)}" data-cg="${esc(g)}" aria-label="${ok?'Famille vérifiée':'Famille non vérifiée'}">${ok?'✓':'✕'}</button>`};
 function toggleCheck(kind,v,g){
@@ -446,11 +446,12 @@ function renderMagasin(){
  $('#magasinList').querySelectorAll('[data-addmag]').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();openMag(null,{place:b.dataset.addmag})});
  $('#magasinList').querySelectorAll('[data-magtransfer]').forEach(b=>b.onclick=()=>openMagTransfer(b.dataset.magtransfer));
 }
+let magDateInit='';
 function openMag(id=null,pre=null){
  const m=id?state.magasin.find(x=>x.id===id):null;
  $('#magTitle').textContent=m?'Modifier le matériel du magasin':'Ajouter au magasin';$('#magId').value=m?.id||'';
  $('#magPlace').innerHTML=magPlaces().map(p=>`<option>${esc(p)}</option>`).join('');
- $('#magName').value=m?.name||'';$('#magPlace').value=m?.place||magPlaces()[0];$('#magUnit').value=m?.unit??'';$('#magQty').value=m?.qty??'';$('#magDate').value=m?.expiryRaw||'';
+ $('#magName').value=m?.name||'';$('#magPlace').value=m?.place||magPlaces()[0];$('#magUnit').value=m?.unit??'';$('#magQty').value=m?.qty??'';magDateInit=m?.expiry||'';$('#magDate').value=magDateInit;
  $('#magDelete').style.display=m?'inline-block':'none';
  if(!m&&pre&&pre.place){$('#magPlace').value=pre.place;$('#magTitle').textContent='Ajouter · '+pre.place}
  $('#magPlaceRow').style.display=(!m&&pre&&pre.place)?'none':'';$('#magasinDialog').showModal();
@@ -458,8 +459,8 @@ function openMag(id=null,pre=null){
 $('#addMagBtn').onclick=()=>openMag();$('#magCancel').onclick=$('#magClose').onclick=()=>$('#magasinDialog').close();
 $('#magSave').onclick=()=>{
  const name=$('#magName').value.trim();if(!name){toast('Indiquez une désignation.');return}
- const id=$('#magId').value,old=state.magasin.find(x=>x.id===id),num=v=>v===''?null:Math.max(0,Number(v)||0),raw=$('#magDate').value.trim();
- const m={...(old||{}),id:id||uid(),name,place:$('#magPlace').value,unit:num($('#magUnit').value),qty:num($('#magQty').value),expiryRaw:raw,expiry:parseMagDates(raw),note:undefined};delete m.note;
+ const id=$('#magId').value,old=state.magasin.find(x=>x.id===id),num=v=>v===''?null:Math.max(0,Number(v)||0),dv=$('#magDate').value,same=!!old&&dv===magDateInit,raw=same?(old.expiryRaw||''):(dv?dateFR(dv):'');
+ const m={...(old||{}),id:id||uid(),name,place:$('#magPlace').value,unit:num($('#magUnit').value),qty:num($('#magQty').value),expiryRaw:raw,expiry:same?(old.expiry||null):(dv||null),note:undefined};delete m.note;
  if(old){const c=[];if((old.qty==null?null:Number(old.qty))!==(m.qty==null?null:Number(m.qty)))c.push({field:'Quantité',from:old.qty==null?'—':String(old.qty),to:m.qty==null?'—':String(m.qty)});if((old.expiryRaw||'')!==(m.expiryRaw||''))c.push({field:'Date de péremption',from:old.expiryRaw||'aucune',to:m.expiryRaw||'aucune'});logChange('mag',m.name,m.place,'',c)}
  if(old)state.magasin[state.magasin.indexOf(old)]=m;else state.magasin.push(m);
  $('#magasinDialog').close();save();toast(old?'Matériel modifié':'Matériel ajouté');
