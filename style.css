@@ -199,3 +199,13 @@ details.more[open]>summary{margin-bottom:8px}
 .health{gap:6px}
 .health .hs{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;padding:7px 4px;font-size:.78rem;white-space:nowrap;overflow:hidden}
 .health .hs>span{overflow:hidden;text-overflow:ellipsis;min-width:0}
+
+/* compteurs : point + nombre en haut, libellé dessous (rien ne dépasse) */
+.health .hs{flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:7px 4px;overflow:visible;white-space:normal;text-align:center;line-height:1.15}
+.health .hs>span{overflow:visible;text-overflow:clip}
+.health .hs-top{display:flex;align-items:center;justify-content:center;gap:6px;font-size:1rem}
+.health .hs-top b{font-weight:800}
+.health .hs-lab{font-size:.7rem;color:var(--muted);white-space:nowrap}
+/* clignotement plus doux : les couleurs restent lisibles */
+@keyframes dotblink{0%,100%{opacity:1}50%{opacity:.7}}
+.dot.o{background:#ffa826;box-shadow:0 0 8px rgba(255,168,38,.85)}
