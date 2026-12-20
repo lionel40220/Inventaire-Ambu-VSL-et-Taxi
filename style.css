@@ -221,3 +221,7 @@ details.more[open]>summary{margin-bottom:8px}
 .ico-item{display:inline-flex;align-items:center;gap:5px;margin-right:14px;white-space:nowrap}
 .ico-line{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
 .ico-line .ico-item{margin-right:0}
+
+.veh-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 12px}
+.veh-head .head-ico{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:.85rem}
+.veh-head .ico-item{margin-right:0}
