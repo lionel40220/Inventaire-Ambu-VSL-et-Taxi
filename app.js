@@ -273,7 +273,7 @@ function dueClass(kind,v){
  return started?' soon':' late';
 }
 function verifyHead(kind,v){const x=verifyInfo(kind,v);return x.total?`<span class="ico-item${dueClass(kind,v)}" title="Échéance de vérification" aria-label="Échéance de vérification${x.due?' dépassée':''}">📅 ${x.next.toLocaleDateString('fr-FR')}</span>`:''}
-const verifyLine=(kind,v)=>{const h=vehHealth(kind).get(v)||{g:0,o:0,r:0,n:0};return `<div class="health"><span class="hs" data-dk="g" data-dkind="${kind}" data-dv="${esc(v)}"><span class="hs-top"><i class="dot g blink"></i><b>${h.g}</b></span><span class="hs-lab">${h.g>1?'conformes':'conforme'}</span></span><span class="hs" data-dk="o" data-dkind="${kind}" data-dv="${esc(v)}"><span class="hs-top"><i class="dot o blink"></i><b>${h.o}</b></span><span class="hs-lab">${h.o>1?'dates courtes':'date courte'}</span></span><span class="hs" data-dk="r" data-dkind="${kind}" data-dv="${esc(v)}"><span class="hs-top"><i class="dot r blink"></i><b>${h.r}</b></span><span class="hs-lab">à traiter</span></span><span class="hs" data-dk="n" data-dkind="${kind}" data-dv="${esc(v)}"><span class="hs-top"><i class="dot n"></i><b>${h.n}</b></span><span class="hs-lab">non obligatoire</span></span></div>`};
+const verifyLine=(kind,v)=>{const h=vehHealth(kind).get(v)||{g:0,o:0,r:0,n:0};return `<div class="health"><span class="hs" data-dk="g" data-dkind="${kind}" data-dv="${esc(v)}"><span class="hs-top"><i class="dot g blink"></i><b>${h.g}</b></span><span class="hs-lab">${h.g>1?'conformes':'conforme'}</span></span><span class="hs" data-dk="o" data-dkind="${kind}" data-dv="${esc(v)}"><span class="hs-top"><i class="dot o blink"></i><b>${h.o}</b></span><span class="hs-lab">${h.o>1?'dates courtes':'date courte'}</span></span><span class="hs" data-dk="n" data-dkind="${kind}" data-dv="${esc(v)}"><span class="hs-top"><i class="dot n"></i><b>${h.n}</b></span><span class="hs-lab">non obligatoire</span></span><span class="hs" data-dk="r" data-dkind="${kind}" data-dv="${esc(v)}"><span class="hs-top"><i class="dot r blink"></i><b>${h.r}</b></span><span class="hs-lab">à traiter</span></span></div>`};
 const verifyLineOld=(kind,v)=>{const x=verifyInfo(kind,v);return `<div>Vérification : ${x.last?dateFR(x.last.slice(0,10)):'jamais'} · familles vérifiées ${x.done}/${x.total} ${x.total?(x.due?'<span class="pill bad">À vérifier</span>':'<span class="pill good">À jour</span>'):''}${x.total?` <small>(échéance le ${x.next.toLocaleDateString('fr-FR')})</small>`:''}</div>`};
 const chkBtn=(kind,v,g)=>{const ok=!!chkMap(kind,v)[g];return `<button type="button" class="chk ${ok?'ok':'ko'}" data-chk="1" data-ck="${kind}" data-cv="${esc(v)}" data-cg="${esc(g)}" aria-label="${ok?'Famille vérifiée':'Famille non vérifiée'}">${ok?'✓':'✕'}</button>`};
 function toggleCheck(kind,v,g){
@@ -337,7 +337,7 @@ $('#vslSave').onclick=()=>{
 };
 
 let alertSrc='amb',alertType='r';
-const ALERT_CATS=[['g','Conformes'],['o','Dates courtes'],['r','À traiter'],['n','Non obligatoire'],['s','⚠️ Signaler']];
+const ALERT_CATS=[['g','Conformes'],['o','Dates courtes'],['n','Non obligatoire'],['r','À traiter'],['s','⚠️ Signaler']];
 const ALERT_SRC=[['amb','Ambulance'],['vsl','VSL / Taxi'],['mag','Magasin']];
 // chaque entrée : [matériel, statut, catégorie g/o/r]
 function alertEntries(src){
@@ -360,9 +360,11 @@ function renderAlerts(){
  const S={};for(const [k] of ALERT_SRC)S[k]=alertEntries(k).filter(([i])=>!hidden.has(k==='mag'?'mag:'+i.id:keyOfItem(i)));
  const chip=(attr,val,label,n,on)=>`<button type="button" class="chip${on?' active':''}" data-${attr}="${val}">${label} <b>${n}</b></button>`;
  const L=l=>(state.shopping||[]).filter(x=>x.list===l).length;
- let top=`<div class="chip-row">${ALERT_SRC.map(([k,l])=>chip('asrc',k,l,S[k].filter(x=>x[2]==='r'||x[2]==='s').length,alertView==='alerts'&&alertSrc===k)).join('')}</div><div class="chip-row">${ALERT_CATS.map(([k,l])=>chip('atype',k,k==='s'?l:`<i class="dot ${k}"></i> ${l}`,S[alertSrc].filter(x=>x[2]===k).length,alertView==='alerts'&&alertType===k)).join('')}</div>`;
- const mine=[['urgent','🛒 Urgent'],['later','⏳ En attente'],['hidden','🔕 Masquées']].filter(([k])=>L(k));
- if(mine.length)top+=`<div class="chip-row">${mine.map(([k,l])=>chip('aview',k,l,L(k),alertView===k)).join('')}</div>`;
+ const cat=([k,l])=>chip('atype',k,k==='s'?l:`<i class="dot ${k}"></i> ${l}`,S[alertSrc].filter(x=>x[2]===k).length,alertView==='alerts'&&alertType===k);
+ const block=(title,...rows)=>`<div class="f-title">${title}</div>${rows.map(r=>`<div class="f-row">${r.join('')}</div>`).join('')}`;
+ const top=block('Lieux',ALERT_SRC.map(([k,l])=>chip('asrc',k,l,S[k].filter(x=>x[2]==='r'||x[2]==='s').length,alertView==='alerts'&&alertSrc===k)))
+  +block('État',ALERT_CATS.slice(0,3).map(cat),ALERT_CATS.slice(3).map(cat))
+  +block('Liste',[['urgent','🛒 Urgent'],['later','⏳ En attente'],['hidden','🔕 Masquer']].map(([k,l])=>chip('aview',k,l,L(k),alertView===k)));
  $('#alertFilters').innerHTML=top;
  $('#alertFilters').querySelectorAll('[data-aview]').forEach(b=>b.onclick=()=>{alertView=b.dataset.aview;renderAlerts()});
  $('#alertFilters').querySelectorAll('[data-asrc]').forEach(b=>b.onclick=()=>{alertView='alerts';alertSrc=b.dataset.asrc;renderAlerts()});
