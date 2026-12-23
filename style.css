@@ -239,3 +239,9 @@ details.more[open]>summary{margin-bottom:8px}
 /* ARS à 0 : non obligatoire */
 .item-card.optional{opacity:.55;filter:grayscale(1)}
 .pill.opt{color:var(--muted)}
+
+.dot.n{background:#9aa0a6;box-shadow:none;animation:none}
+.list-tools{display:flex;gap:8px;margin-bottom:10px}
+.list-tools button{flex:1}
+#printArea{display:none}
+@media print{body>*{display:none!important}body>#printArea{display:block!important;color:#000}body{background:#fff}}

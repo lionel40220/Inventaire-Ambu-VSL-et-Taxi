@@ -92,21 +92,21 @@ const BAD_ST=['Périmé','Manquant / quantité insuffisante','Signaler'],WARN_ST
 function vehHealth(kind){
  const out=new Map();
  for(const e of makeEntities(kind==='vsl'?vslItems():ambItems())){
-  const st=entitySummary(e.items,e.family,e.controlItems||[]).status,v=e.vehicle.split(' - ')[0],o=out.get(v)||out.set(v,{g:0,o:0,r:0}).get(v);
-  if(st==='Non obligatoire')continue;if(BAD_ST.includes(st))o.r++;else if(WARN_ST.includes(st))o.o++;else o.g++;
+  const st=entitySummary(e.items,e.family,e.controlItems||[]).status,v=e.vehicle.split(' - ')[0],o=out.get(v)||out.set(v,{g:0,o:0,r:0,n:0}).get(v);
+  if(st==='Non obligatoire'){o.n++;continue}if(BAD_ST.includes(st))o.r++;else if(WARN_ST.includes(st))o.o++;else o.g++;
  }
  return out;
 }
-const stClass=st=>st==='Non obligatoire'?'':BAD_ST.includes(st)?'r':WARN_ST.includes(st)?'o':'g';
-const DOT_TXT={g:'conforme(s)',o:'date(s) courte(s)',r:'à traiter'};
+const stClass=st=>st==='Non obligatoire'?'n':BAD_ST.includes(st)?'r':WARN_ST.includes(st)?'o':'g';
+const DOT_TXT={g:'conforme(s)',o:'date(s) courte(s)',r:'à traiter',n:'non obligatoire(s)'};
 const dot=(c,n,t,kind,v)=>`<i class="dot ${c}${n?' blink':' off'}" title="${n} ${t}" data-dk="${c}" data-dkind="${kind||''}" data-dv="${esc(v||'')}" role="button"></i>`;
-const dotsHtml=(h,v,kind)=>`<span class="dots">${dot('g',h.g,DOT_TXT.g,kind,v)}${dot('o',h.o,DOT_TXT.o,kind,v)}${dot('r',h.r,DOT_TXT.r+' (périmé, quantité insuffisante ou absente)',kind,v)}</span>`;
+const dotsHtml=(h,v,kind)=>`<span class="dots">${dot('g',h.g,DOT_TXT.g,kind,v)}${dot('o',h.o,DOT_TXT.o,kind,v)}${dot('r',h.r,DOT_TXT.r+' (périmé, quantité insuffisante ou absente)',kind,v)}${dot('n',h.n,DOT_TXT.n,kind,v)}</span>`;
 function statusEntries(kind,v,cls){
  return makeEntities(kind==='vsl'?vslItems():ambItems()).filter(e=>e.vehicle.split(' - ')[0]===v).map(e=>({e,s:entitySummary(e.items,e.family,e.controlItems||[])})).filter(x=>stClass(x.s.status)===cls)
   .sort((a,b)=>_coll.compare(zoneCode(a.e.vehicle),zoneCode(b.e.vehicle))||catRank(zoneCode(a.e.vehicle),a.e.category)-catRank(zoneCode(b.e.vehicle),b.e.category)||_coll.compare(a.e.family?.name||a.e.items[0].name,b.e.family?.name||b.e.items[0].name));
 }
 function openStatusList(kind,v,cls){
- const list=statusEntries(kind,v,cls),lab={g:'Conformes',o:'Dates courtes',r:'À traiter'}[cls];
+ const list=statusEntries(kind,v,cls),lab={g:'Conformes',o:'Dates courtes',r:'À traiter',n:'Non obligatoire'}[cls];
  $('#stEyebrow').textContent=(kind==='vsl'?'VSL / TAXI':'AMBULANCE')+' · '+v;$('#stTitle').innerHTML=`<i class="dot ${cls}"></i> ${lab} (${list.length})`;
  $('#stList').innerHTML=list.length?list.map(({e,s})=>{const t=e.family?.name||e.items[0].name,z=kind==='vsl'?e.category:zoneCode(e.vehicle)+' · '+e.category;
   return `<div class="st-row"><div class="st-main"><b>${esc(t)}</b><br><small>${esc(z)} · Réel ${e.items.every(i=>i.actual==null)?'—':s.qty}${s.required?' / ARS '+s.required:''}${s.expiry?' · '+dateFR(s.expiry):''}</small><br><span class="pill ${badgeClass(s.status)}">${esc(s.status)}</span></div><button type="button" class="small-btn" data-stedit="${esc(e.items[0].id)}">Ouvrir</button></div>`}).join(''):'<div class="empty">Aucun matériel dans cette catégorie.</div>';
@@ -250,7 +250,7 @@ const keyOfItem=i=>'item:'+i.id+(i._fam?':'+i._fam:'');
 const shopOf=key=>(state.shopping||[]).find(x=>x.key===key);
 const listBadge=key=>{const e=shopOf(key);return e?`<span class="pill info list-badge">${LIST_ICON[e.list]} ${LIST_LABEL[e.list]}</span>`:''};
 const listBtn=key=>`<button class="small-btn" data-lk="${esc(key)}">Liste</button>`;
-function alertCard(i,tag){const key=keyOfItem(i);alertIndex.set(key,{key,name:displayItemName(i),vehicle:i.vehicle,src:isVsl(i)?'vsl':'amb',reason:tag,qty:Number(i.actual)||0,expiry:i.expiry||null,itemId:i.id});return `<article class="alert-card"><div class="item-top"><div><div class="item-name">${esc(displayItemName(i))}</div><div class="item-meta">${isVsl(i)?'VSL / Taxi':'Ambulance'} · ${esc(i.vehicle)} · ${esc(i.location||'Emplacement non renseigné')}<br>Présent : ${Number(i.actual)||0}${i.required?' / '+i.required+' requis':''} ${i.expiry?'· Péremption : '+dateFR(i.expiry):''}</div>${i.defect?`<div class="item-meta">Défaut : ${esc(i.defect)}</div>`:''}</div><div class="alert-btns"><button class="small-btn" data-edit="${esc(i.id)}">Ouvrir</button>${listBtn(key)}</div></div><span class="pill ${badgeClass(tag)}">${esc(tag)}</span> ${listBadge(key)}</article>`}
+function alertCard(i,tag){const key=keyOfItem(i);alertIndex.set(key,{key,name:displayItemName(i),vehicle:i.vehicle,src:isVsl(i)?'vsl':'amb',reason:tag,qty:Number(i.actual)||0,expiry:i.expiry||null,itemId:i.id});return `<article class="alert-card"><div class="item-top"><div><div class="item-name">${esc(displayItemName(i))}</div><div class="item-meta">${isVsl(i)?'VSL / Taxi':'Ambulance'} · ${esc(i.vehicle)} · ${esc(i.location||'Emplacement non renseigné')}<br>Présent : ${Number(i.actual)||0}${i.required?' / '+i.required+' requis':''} ${i.expiry?'· Péremption : '+dateFR(i.expiry):''}</div>${i.defect?`<div class="item-meta">Défaut : ${esc(i.defect)}</div>`:''}</div><div class="alert-btns"><button class="small-btn" data-edit="${esc(i.id)}">Ouvrir</button><button type="button" class="small-btn danger-outline" data-flag="${esc(i.id)}">⚠️ Signaler</button>${listBtn(key)}</div></div><span class="pill ${badgeClass(tag)}">${esc(tag)}</span> ${listBadge(key)}</article>`}
 
 function vslInfoOf(id){return (state.vslInfo||[]).find(v=>v.id===id)||{id}}
 const AMB_ADD='<div style="margin-top:12px"><button type="button" class="secondary" id="addAmbVehBtn">＋ Ajouter une ambulance</button></div>';
@@ -273,7 +273,7 @@ function dueClass(kind,v){
  return started?' soon':' late';
 }
 function verifyHead(kind,v){const x=verifyInfo(kind,v);return x.total?`<span class="ico-item${dueClass(kind,v)}" title="Échéance de vérification" aria-label="Échéance de vérification${x.due?' dépassée':''}">📅 ${x.next.toLocaleDateString('fr-FR')}</span>`:''}
-const verifyLine=(kind,v)=>{const h=vehHealth(kind).get(v)||{g:0,o:0,r:0};return `<div class="health"><span class="hs" data-dk="g" data-dkind="${kind}" data-dv="${esc(v)}"><span class="hs-top"><i class="dot g blink"></i><b>${h.g}</b></span><span class="hs-lab">${h.g>1?'conformes':'conforme'}</span></span><span class="hs" data-dk="o" data-dkind="${kind}" data-dv="${esc(v)}"><span class="hs-top"><i class="dot o blink"></i><b>${h.o}</b></span><span class="hs-lab">${h.o>1?'dates courtes':'date courte'}</span></span><span class="hs" data-dk="r" data-dkind="${kind}" data-dv="${esc(v)}"><span class="hs-top"><i class="dot r blink"></i><b>${h.r}</b></span><span class="hs-lab">à traiter</span></span></div>`};
+const verifyLine=(kind,v)=>{const h=vehHealth(kind).get(v)||{g:0,o:0,r:0,n:0};return `<div class="health"><span class="hs" data-dk="g" data-dkind="${kind}" data-dv="${esc(v)}"><span class="hs-top"><i class="dot g blink"></i><b>${h.g}</b></span><span class="hs-lab">${h.g>1?'conformes':'conforme'}</span></span><span class="hs" data-dk="o" data-dkind="${kind}" data-dv="${esc(v)}"><span class="hs-top"><i class="dot o blink"></i><b>${h.o}</b></span><span class="hs-lab">${h.o>1?'dates courtes':'date courte'}</span></span><span class="hs" data-dk="r" data-dkind="${kind}" data-dv="${esc(v)}"><span class="hs-top"><i class="dot r blink"></i><b>${h.r}</b></span><span class="hs-lab">à traiter</span></span><span class="hs" data-dk="n" data-dkind="${kind}" data-dv="${esc(v)}"><span class="hs-top"><i class="dot n"></i><b>${h.n}</b></span><span class="hs-lab">non obligatoire</span></span></div>`};
 const verifyLineOld=(kind,v)=>{const x=verifyInfo(kind,v);return `<div>Vérification : ${x.last?dateFR(x.last.slice(0,10)):'jamais'} · familles vérifiées ${x.done}/${x.total} ${x.total?(x.due?'<span class="pill bad">À vérifier</span>':'<span class="pill good">À jour</span>'):''}${x.total?` <small>(échéance le ${x.next.toLocaleDateString('fr-FR')})</small>`:''}</div>`};
 const chkBtn=(kind,v,g)=>{const ok=!!chkMap(kind,v)[g];return `<button type="button" class="chk ${ok?'ok':'ko'}" data-chk="1" data-ck="${kind}" data-cv="${esc(v)}" data-cg="${esc(g)}" aria-label="${ok?'Famille vérifiée':'Famille non vérifiée'}">${ok?'✓':'✕'}</button>`};
 function toggleCheck(kind,v,g){
@@ -337,12 +337,12 @@ $('#vslSave').onclick=()=>{
 };
 
 let alertSrc='amb',alertType='r';
-const ALERT_CATS=[['g','Conformes'],['o','Dates courtes'],['r','À traiter']];
+const ALERT_CATS=[['g','Conformes'],['o','Dates courtes'],['r','À traiter'],['n','Non obligatoire'],['s','⚠️ Signaler']];
 const ALERT_SRC=[['amb','Ambulance'],['vsl','VSL / Taxi'],['mag','Magasin']];
 // chaque entrée : [matériel, statut, catégorie g/o/r]
 function alertEntries(src){
  if(src==='mag')return state.magasin.map(m=>{const st=m.qty===0?'Rupture':magStatus(m);return [m,st,st==='Rupture'?'r':stClass(st)]});
- const out=[],add=(i,st)=>{const c=stClass(st);if(c)out.push([i,st,c])};
+ const out=[],add=(i,st)=>{const c=st==='Signaler'?'s':stClass(st);if(c)out.push([i,st,c])};
  for(const e of makeEntities(src==='vsl'?vslItems():ambItems())){
   const flagged=e.items.filter(i=>i.nonOperational);
   if(!e.family)e.items.forEach(i=>add(i,itemStatus(i)));
@@ -360,7 +360,7 @@ function renderAlerts(){
  const S={};for(const [k] of ALERT_SRC)S[k]=alertEntries(k).filter(([i])=>!hidden.has(k==='mag'?'mag:'+i.id:keyOfItem(i)));
  const chip=(attr,val,label,n,on)=>`<button type="button" class="chip${on?' active':''}" data-${attr}="${val}">${label} <b>${n}</b></button>`;
  const L=l=>(state.shopping||[]).filter(x=>x.list===l).length;
- let top=`<div class="chip-row">${ALERT_SRC.map(([k,l])=>chip('asrc',k,l,S[k].filter(x=>x[2]==='r').length,alertView==='alerts'&&alertSrc===k)).join('')}</div><div class="chip-row">${ALERT_CATS.map(([k,l])=>chip('atype',k,`<i class="dot ${k}"></i> ${l}`,S[alertSrc].filter(x=>x[2]===k).length,alertView==='alerts'&&alertType===k)).join('')}</div>`;
+ let top=`<div class="chip-row">${ALERT_SRC.map(([k,l])=>chip('asrc',k,l,S[k].filter(x=>x[2]==='r'||x[2]==='s').length,alertView==='alerts'&&alertSrc===k)).join('')}</div><div class="chip-row">${ALERT_CATS.map(([k,l])=>chip('atype',k,k==='s'?l:`<i class="dot ${k}"></i> ${l}`,S[alertSrc].filter(x=>x[2]===k).length,alertView==='alerts'&&alertType===k)).join('')}</div>`;
  const mine=[['urgent','🛒 Urgent'],['later','⏳ En attente'],['hidden','🔕 Masquées']].filter(([k])=>L(k));
  if(mine.length)top+=`<div class="chip-row">${mine.map(([k,l])=>chip('aview',k,l,L(k),alertView===k)).join('')}</div>`;
  $('#alertFilters').innerHTML=top;
@@ -372,11 +372,21 @@ function renderAlerts(){
   const old=x=>(Date.now()-new Date(x.since))/864e5>=30;
   $('#alertGroups').innerHTML=`<div class="group-title"><span>${LIST_ICON[alertView]} ${alertView==='urgent'?'À acheter d’urgence':alertView==='later'?'À acheter plus tard':'Alertes masquées'}</span><span>${list.length}</span></div>`+(list.length?list.map(x=>`<article class="alert-card"><div class="item-top"><div><div class="item-name">${esc(x.name)}</div><div class="item-meta">${SRC_LABEL[x.src]} · ${esc(x.vehicle)}${x.qty==null?'':' · Qté : '+x.qty}${x.expiry?' · Péremption : '+dateFR(x.expiry):''}<br>Motif : ${esc(x.reason)} · Dans la liste depuis le ${new Date(x.since).toLocaleDateString('fr-FR')}</div></div><div class="alert-btns">${listBtn(x.key)}</div></div>${alertView==='later'&&old(x)?'<span class="pill warn">Plus d’un mois</span>':''}</article>`).join(''):'<div class="empty">Aucun matériel dans cette liste.</div>');
   $('#alertGroups').querySelectorAll('[data-lk]').forEach(b=>b.onclick=()=>openListDialog(b.dataset.lk));
+  if(list.length&&alertView!=='hidden'){
+   const title=alertView==='urgent'?'À acheter d’urgence':'À acheter plus tard';
+   const lines=list.map(x=>`- ${x.name} (${SRC_LABEL[x.src]} · ${x.vehicle})${x.qty==null?'':' · Qté : '+x.qty} · ${x.reason}`);
+   $('#alertGroups').insertAdjacentHTML('afterbegin','<div class="list-tools"><button type="button" class="secondary" id="printList">🖨️ Imprimer</button><button type="button" class="secondary" id="shareList">📤 Partager</button></div>');
+   $('#printList').onclick=()=>{$('#printArea')?.remove();document.body.insertAdjacentHTML('beforeend',`<div id="printArea"><h2>${title}</h2><p>${new Date().toLocaleDateString('fr-FR')}</p>${lines.map(l=>'<p>'+esc(l.slice(2))+'</p>').join('')}</div>`);window.print()};
+   $('#shareList').onclick=async()=>{const text=title+' ('+new Date().toLocaleDateString('fr-FR')+')\n\n'+lines.join('\n');
+    if(navigator.share){try{await navigator.share({title,text});return}catch(e){if(e.name==='AbortError')return}}
+    location.href='mailto:?subject='+encodeURIComponent(title)+'&body='+encodeURIComponent(text)};
+  }
   return;
  }
  const by=new Map();
  for(const [i,st,c] of S[alertSrc]){if(c!==alertType)continue;const g=alertSrc==='mag'?i.place:i.vehicle.split(' - ')[0];(by.get(g)||by.set(g,[]).get(g)).push([i,st])}
  $('#alertGroups').innerHTML=[...by].sort((a,b)=>_coll.compare(a[0],b[0])).map(([g,list])=>`<details class="cat-group"${by.size===1?' open':''}><summary><span>${esc(g)}</span><span>${list.length}</span></summary>${list.map(([i,st])=>alertSrc==='mag'?magAlertCard(i,st):alertCard(i,st)).join('')}</details>`).join('')||'<div class="empty">Aucun élément.</div>';
+ $$('[data-flag]').forEach(b=>b.onclick=()=>{openEdit(b.dataset.flag);$('#itemNonOp').checked=true;$('#itemDefectRow').style.display='';$('#itemDefect').focus()});
  bindItemActions($('#alertGroups'));
  $('#alertGroups').querySelectorAll('[data-magedit]').forEach(b=>b.onclick=()=>openMag(b.dataset.magedit));
  $('#alertGroups').querySelectorAll('[data-lk]').forEach(b=>b.onclick=()=>openListDialog(b.dataset.lk));
