@@ -250,3 +250,10 @@ details.more[open]>summary{margin-bottom:8px}
 .f-title{font-size:.75rem;font-weight:800;color:var(--muted);text-transform:uppercase;margin:10px 0 4px}
 .f-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:6px}
 .f-row .chip{width:100%;margin:0;padding:8px 4px;font-size:.74rem;white-space:normal}
+/* libellé et quantité sur une seule ligne */
+#alertFilters .f-row{display:flex;gap:4px}
+#alertFilters .f-row .chip{flex:1 1 auto;width:auto;min-width:0;display:flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap;padding:8px 3px;font-size:clamp(.6rem,2.9vw,.76rem)}
+#alertFilters .f-row .chip .dot{width:8px;height:8px;min-width:8px}
+/* « À traiter » et « Signaler » centrés (seule rangée à deux boutons) */
+#alertFilters .f-row:has(> .chip:nth-child(2):last-child){justify-content:center}
+#alertFilters .f-row:has(> .chip:nth-child(2):last-child) .chip{flex:0 0 auto;padding-inline:14px}
