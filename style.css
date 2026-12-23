@@ -225,3 +225,9 @@ details.more[open]>summary{margin-bottom:8px}
 .veh-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 12px}
 .veh-head .head-ico{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:.85rem}
 .veh-head .ico-item{margin-right:0}
+
+/* téléphone, contrôle technique et échéance alignés */
+.veh-dates{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.veh-dates .ico-item{margin:0}
+.veh-dates .pill{margin:0}
+.late{color:var(--red);font-weight:800}
