@@ -235,3 +235,7 @@ details.more[open]>summary{margin-bottom:8px}
 .soon{color:var(--amber);font-weight:800}
 .vsl-info .veh-btns{display:flex;flex-wrap:nowrap;gap:6px}
 .vsl-info .veh-btns .small-btn{flex:1;align-self:stretch;margin:0;padding:7px 4px;font-size:.72rem}
+
+/* ARS à 0 : non obligatoire */
+.item-card.optional{opacity:.55;filter:grayscale(1)}
+.pill.opt{color:var(--muted)}
