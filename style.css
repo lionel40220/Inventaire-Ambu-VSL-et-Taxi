@@ -257,3 +257,7 @@ details.more[open]>summary{margin-bottom:8px}
 /* « À traiter » et « Signaler » centrés (seule rangée à deux boutons) */
 #alertFilters .f-row:has(> .chip:nth-child(2):last-child){justify-content:center}
 #alertFilters .f-row:has(> .chip:nth-child(2):last-child) .chip{flex:0 0 auto;padding-inline:14px}
+
+/* état du matériel : bande verticale à gauche de la carte */
+#inventoryList .item-card:has(> .entity-main > .item-name > .pill),#inventoryList .item-card:has(> details > summary > .item-name > .pill),#alertGroups .alert-card:has(> .item-top + .pill){position:relative;padding-left:36px;min-height:112px}
+#inventoryList .item-card > .entity-main > .item-name > .pill,#inventoryList .item-card > details > summary > .item-name > .pill,#alertGroups .alert-card > .item-top + .pill{position:absolute;left:0;top:0;bottom:0;width:26px;margin:0;padding:4px 0;justify-content:center;writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;border-radius:0 13px 13px 0;border-left:1px solid var(--line)}
