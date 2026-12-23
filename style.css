@@ -231,3 +231,7 @@ details.more[open]>summary{margin-bottom:8px}
 .veh-dates .ico-item{margin:0}
 .veh-dates .pill{margin:0}
 .late{color:var(--red);font-weight:800}
+
+.soon{color:var(--amber);font-weight:800}
+.vsl-info .veh-btns{display:flex;flex-wrap:nowrap;gap:6px}
+.vsl-info .veh-btns .small-btn{flex:1;align-self:stretch;margin:0;padding:7px 4px;font-size:.72rem}

@@ -264,7 +264,13 @@ function verifyInfo(kind,v){
  const planned=new Date((rec.dueBase||'2027-01-01')+'T12:00:00'),deadline=planned;
  return {last,done,total:groups.length,due:groups.length>0&&todayLocal()>ymd(deadline),next:deadline,delay:rec.delay||null};
 }
-function verifyHead(kind,v){const x=verifyInfo(kind,v);return x.total?`<span class="ico-item${x.due?' late':''}" title="Échéance de vérification" aria-label="Échéance de vérification${x.due?' dépassée':''}">📅 ${x.next.toLocaleDateString('fr-FR')}</span>`:''}
+function dueClass(kind,v){
+ if(!verifyInfo(kind,v).due)return '';
+ const m=chkMap(kind,v),groups=vehGroups(kind,v),zone=g=>g.split('|')[0];
+ const started=kind==='amb'&&[...new Set(groups.map(zone))].some(z=>groups.filter(g=>zone(g)===z).every(g=>m[g]));
+ return started?' soon':' late';
+}
+function verifyHead(kind,v){const x=verifyInfo(kind,v);return x.total?`<span class="ico-item${dueClass(kind,v)}" title="Échéance de vérification" aria-label="Échéance de vérification${x.due?' dépassée':''}">📅 ${x.next.toLocaleDateString('fr-FR')}</span>`:''}
 const verifyLine=(kind,v)=>{const h=vehHealth(kind).get(v)||{g:0,o:0,r:0};return `<div class="health"><span class="hs" data-dk="g" data-dkind="${kind}" data-dv="${esc(v)}"><span class="hs-top"><i class="dot g blink"></i><b>${h.g}</b></span><span class="hs-lab">${h.g>1?'conformes':'conforme'}</span></span><span class="hs" data-dk="o" data-dkind="${kind}" data-dv="${esc(v)}"><span class="hs-top"><i class="dot o blink"></i><b>${h.o}</b></span><span class="hs-lab">${h.o>1?'dates courtes':'date courte'}</span></span><span class="hs" data-dk="r" data-dkind="${kind}" data-dv="${esc(v)}"><span class="hs-top"><i class="dot r blink"></i><b>${h.r}</b></span><span class="hs-lab">à traiter</span></span></div>`};
 const verifyLineOld=(kind,v)=>{const x=verifyInfo(kind,v);return `<div>Vérification : ${x.last?dateFR(x.last.slice(0,10)):'jamais'} · familles vérifiées ${x.done}/${x.total} ${x.total?(x.due?'<span class="pill bad">À vérifier</span>':'<span class="pill good">À jour</span>'):''}${x.total?` <small>(échéance le ${x.next.toLocaleDateString('fr-FR')})</small>`:''}</div>`};
 const chkBtn=(kind,v,g)=>{const ok=!!chkMap(kind,v)[g];return `<button type="button" class="chk ${ok?'ok':'ko'}" data-chk="1" data-ck="${kind}" data-cv="${esc(v)}" data-cg="${esc(g)}" aria-label="${ok?'Famille vérifiée':'Famille non vérifiée'}">${ok?'✓':'✕'}</button>`};
@@ -282,13 +288,12 @@ const EMPTY_ADD='<div class="empty">Aucun matériel pour ces filtres. <button ty
 function ambInfoBlock(veh){
  if(veh!=='Tous')return vehInfoHtml(ambInfoOf(veh),'amb');
  return '';
- const rows=ambulanceNames().map(v=>{const inf=ambInfoOf(v);return `<div class="veh-row"><div><b>${esc(v)}</b>${inf.plate?' · '+esc(inf.plate):''}<br><small>${inf.tel?'Tél : '+esc(inf.tel)+' · ':''}CT : ${inf.ct?dateFR(inf.ct)+' '+ctPill(inf.ct):'non renseigné'}</small></div><button type="button" class="small-btn" data-vehinfo="${esc(v)}" data-kind="amb">Modifier</button></div>`}).join('');
+ const rows=ambulanceNames().map(v=>{const inf=ambInfoOf(v);return `<div class="veh-row"><div><b>${esc(v)}</b>${inf.plate?' · '+esc(inf.plate):''}<br><small>${inf.tel?'Tél : '+esc(inf.tel)+' · ':''}CT : ${inf.ct?dateFR(inf.ct):'non renseigné'}</small></div><button type="button" class="small-btn" data-vehinfo="${esc(v)}" data-kind="amb">Modifier</button></div>`}).join('');
  return `<details class="cat-group veh-infos"><summary><span>Plaques, téléphones et contrôles techniques</span><span>${ambulanceNames().length}</span></summary>${rows}</details>`;
 }
 function ambInfoOf(id){return (state.ambInfo||[]).find(v=>v.id===id)||{id}}
-const vehInfoHtml=(inf,kind)=>`<div class="vsl-info"><div class="veh-head"><span><b>${esc(inf.id)}</b>${inf.plate?' · '+esc(inf.plate):''}</span></div><div class="veh-dates">${inf.tel?`<span class="ico-item" title="Téléphone" aria-label="Téléphone">📞 ${esc(inf.tel)}</span>`:''}<span class="ico-item${ctLate(inf.ct)?' late':''}" title="Contrôle technique" aria-label="Contrôle technique${ctLate(inf.ct)?' dépassé':''}">🔧 ${inf.ct?dateFR(inf.ct)+ctPill(inf.ct):'—'}</span>${verifyHead(kind,inf.id)}${inf.maj?` <span class="ico-item" title="Mise à jour">🔄 ${esc(inf.maj)}</span>`:''}</div>${verifyLine(kind,inf.id)}<div class="veh-btns"><button type="button" class="small-btn" data-vehinfo="${esc(inf.id)}" data-kind="${kind}">Modifier le véhicule</button><button type="button" class="small-btn danger-outline" data-vehdel="${esc(inf.id)}" data-kind="${kind}">Supprimer le véhicule</button></div></div>`
-const ctLate=ct=>!!ct&&dateStatus({expiry:ct,sourceFlag:null})==='Périmé';
-function ctPill(ct){return ct&&dateStatus({expiry:ct,sourceFlag:null})==='Date courte'?' <span class="pill warn">Bientôt</span>':''}
+const vehInfoHtml=(inf,kind)=>`<div class="vsl-info"><div class="veh-head"><span><b>${esc(inf.id)}</b>${inf.plate?' · '+esc(inf.plate):''}</span></div><div class="veh-dates">${inf.tel?`<span class="ico-item" title="Téléphone" aria-label="Téléphone">📞 ${esc(inf.tel)}</span>`:''}<span class="ico-item${ctClass(inf.ct)}" title="Contrôle technique" aria-label="Contrôle technique">🔧 ${inf.ct?dateFR(inf.ct):'—'}</span>${verifyHead(kind,inf.id)}${inf.maj?` <span class="ico-item" title="Mise à jour">🔄 ${esc(inf.maj)}</span>`:''}</div>${verifyLine(kind,inf.id)}<div class="veh-btns"><button type="button" class="small-btn" data-vehinfo="${esc(inf.id)}" data-kind="${kind}">Modifier le véhicule</button><button type="button" class="small-btn danger-outline" data-vehdel="${esc(inf.id)}" data-kind="${kind}">Supprimer le véhicule</button><button type="button" class="small-btn" data-vdue="${esc(inf.id)}" data-kind="${kind}">Vérifier le véhicule</button></div></div>`
+const ctClass=ct=>{const st=ct?dateStatus({expiry:ct,sourceFlag:null}):'';return st==='Périmé'?' late':st==='Date courte'?' soon':''};
 function renderVsl(){
  const veh=$('#vehicleFilter').value||'Tous',q=$('#searchInput').value.trim().toLocaleLowerCase('fr');
  const filtered=vslItems().filter(i=>(veh==='Tous'||i.vehicle===veh)&&(!q||(i.name+' '+i.category).toLocaleLowerCase('fr').includes(q)));
@@ -727,10 +732,10 @@ $('#settingsBtn').onclick=()=>{$('#verifyDays').value=verifyDays();renderVerifLi
 $('#addMagCatBtn').onclick=()=>{const v=$('#newMagCatInput').value.trim();if(!v)return;if(magPlaces().some(c=>norm(c)===norm(v))){toast('Cette catégorie existe déjà.');return}
  state.magPlaces.push(v);$('#newMagCatInput').value='';save();renderCats();toast('Catégorie ajoutée')};
 function dueNow(kind,v){const r=vehRec(kind,v);r.dueBase=ymd(new Date(Date.now()-864e5));r.delay=null;r.nagAt=null}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-vdue]');if(!b)return;dueNow(b.dataset.kind,b.dataset.vdue);save();toast(b.dataset.vdue+' : vérification à faire au plus tôt')});
 function renderVerifList(){
- const row=(kind,v)=>{const x=verifyInfo(kind,v);return `<div class="verif-row"><div class="vr-main"><b>${esc(v)}</b><br><small><span class="${x.due?'late':''}">Échéance : ${x.next.toLocaleDateString('fr-FR')}</span> · Dernière vérification : ${x.last?dateFR(x.last.slice(0,10)):'jamais'}${x.total?' · '+x.done+'/'+x.total+' familles':''}</small></div><button type="button" class="small-btn danger-outline" data-dn="${kind}" data-dv="${esc(v)}">À vérifier au plus tôt</button></div>`};
+ const row=(kind,v)=>{const x=verifyInfo(kind,v);return `<div class="verif-row"><div class="vr-main"><b>${esc(v)}</b><br><small><span class="${dueClass(kind,v)}">Échéance : ${x.next.toLocaleDateString('fr-FR')}</span> · Dernière vérification : ${x.last?dateFR(x.last.slice(0,10)):'jamais'}${x.total?' · '+x.done+'/'+x.total+' familles':''}</small></div></div>`};
  $('#verifList').innerHTML=`<button type="button" class="secondary" id="dueAllBtn" style="width:100%;margin:8px 0">Tous les véhicules : à vérifier au plus tôt</button><div class="chip-label" style="margin-top:10px">Ambulances</div>${ambulanceNames().map(v=>row('amb',v)).join('')}<div class="chip-label" style="margin-top:10px">VSL / Taxi</div>${vslNames().map(v=>row('vsl',v)).join('')}`;
- $$('[data-dn]').forEach(b=>b.onclick=()=>{dueNow(b.dataset.dn,b.dataset.dv);save();renderVerifList();toast(b.dataset.dv+' : vérification à faire au plus tôt')});
  $('#dueAllBtn').onclick=()=>{if(!confirm('Mettre tous les véhicules en « à vérifier au plus tôt » ?'))return;ambulanceNames().forEach(v=>dueNow('amb',v));vslNames().forEach(v=>dueNow('vsl',v));save();renderVerifList();toast('Tous les véhicules sont à vérifier')};
 }
 $('#verifyDays').onchange=()=>{state.settings.verifyDays=Math.min(365,Math.max(1,Number($('#verifyDays').value)||30));$('#verifyDays').value=state.settings.verifyDays;save();renderVerifList();toast('Délai de vérification enregistré')};
