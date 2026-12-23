@@ -44,14 +44,14 @@ function dateStatus(item){
  if(item.sourceFlag==='✓')return 'Conforme';
  if(item.expiry)return 'Conforme';return 'Date absente'
 }
-const STATUS_ORDER=['Signaler','Périmé','Manquant','Date courte','À remplacer','À contrôler','Date absente','Conforme','Conforme','Non obligatoire'];
+const STATUS_ORDER=['Signaler','Périmé','Manquant','Date courte','À remplacer','À contrôler','Date absente','Conforme','Conforme','Facultatif'];
 function entitySummary(items,family,controls=[]){
  const vsl=items.length&&isVsl(items[0]);
  if(!family){
   const order=STATUS_ORDER,_o=['Signaler','Périmé','Manquant','Date courte','À remplacer','À contrôler','Date absente','Conforme','Conforme'];
   const sts=items.map(itemStatus).sort((a,b)=>order.indexOf(a)-order.indexOf(b));
   const q=items.reduce((n,i)=>n+Number(i.actual||0),0),r=items.reduce((n,i)=>n+Number(i.required||0),0);
-  return {qty:q,required:r,expiry:items.map(i=>i.expiry).filter(Boolean).sort()[0]||null,status:!vsl&&!r&&!q&&sts[0]!=='Signaler'?'Non obligatoire':sts[0]};
+  return {qty:q,required:r,expiry:items.map(i=>i.expiry).filter(Boolean).sort()[0]||null,status:!vsl&&!r&&!q&&sts[0]!=='Signaler'?'Facultatif':sts[0]};
  }
  const qty=items.reduce((n,i)=>n+Number(i.actual||0),0);
  const varSum=items.reduce((n,i)=>n+Number(i.required||0),0),ctrlSum=controls.reduce((n,i)=>n+Number(i.required||0),0);
@@ -63,12 +63,12 @@ function entitySummary(items,family,controls=[]){
  else if(ds==='Périmé')status=ds;
  else if(qty<required)status='Manquant';
  else status=ds==='Date absente'&&!vsl?(qty===0?'Manquant':'Conforme'):ds;
- if(!vsl&&!required&&!qty&&status!=='Signaler')status='Non obligatoire';
+ if(!vsl&&!required&&!qty&&status!=='Signaler')status='Facultatif';
  return {qty,required,expiry,status};
 }
 const qtyZeroNoDate=i=>i.actual!=null&&(Number(i.actual)||0)===0&&!i.expiry;
-function itemStatus(i){if(i.nonOperational)return 'Signaler';if(!isVsl(i)&&!Number(i.required)&&!Number(i.actual))return 'Non obligatoire';const ds=dateStatus(i);if(ds==='Périmé')return ds;if(i.actual<i.required||qtyZeroNoDate(i))return 'Manquant';if(!i.expiry&&i.actual!=null)return 'Conforme';return ds}
-function badgeClass(s){if(s==='Non obligatoire')return 'opt';if(s==='Absent')return 'bad';if(s==='Conforme'||s==='Conforme')return 'good';if(s==='Date courte'||s==='À contrôler')return 'warn';if(s==='Signaler'||s==='Périmé'||s==='Manquant'||s==='À remplacer'||s==='Date absente')return 'bad';return 'info'}
+function itemStatus(i){if(i.nonOperational)return 'Signaler';if(!isVsl(i)&&!Number(i.required)&&!Number(i.actual))return 'Facultatif';const ds=dateStatus(i);if(ds==='Périmé')return ds;if(i.actual<i.required||qtyZeroNoDate(i))return 'Manquant';if(!i.expiry&&i.actual!=null)return 'Conforme';return ds}
+function badgeClass(s){if(s==='Facultatif')return 'opt';if(s==='Absent')return 'bad';if(s==='Conforme'||s==='Conforme')return 'good';if(s==='Date courte'||s==='À contrôler')return 'warn';if(s==='Signaler'||s==='Périmé'||s==='Manquant'||s==='À remplacer'||s==='Date absente')return 'bad';return 'info'}
 const isVsl=i=>i.fleet==='vsl';
 const ambItems=()=>state.items.filter(i=>!isVsl(i)),vslItems=()=>state.items.filter(isVsl);
 let invMode=(()=>{try{return localStorage.getItem('inventaire-mode')==='vsl'?'vsl':'amb'}catch(e){return 'amb'}})();
@@ -93,12 +93,12 @@ function vehHealth(kind){
  const out=new Map();
  for(const e of makeEntities(kind==='vsl'?vslItems():ambItems())){
   const st=entitySummary(e.items,e.family,e.controlItems||[]).status,v=e.vehicle.split(' - ')[0],o=out.get(v)||out.set(v,{g:0,o:0,r:0,n:0}).get(v);
-  if(st==='Non obligatoire'){o.n++;continue}if(BAD_ST.includes(st))o.r++;else if(WARN_ST.includes(st))o.o++;else o.g++;
+  if(st==='Facultatif'){o.n++;continue}if(BAD_ST.includes(st))o.r++;else if(WARN_ST.includes(st))o.o++;else o.g++;
  }
  return out;
 }
-const stClass=st=>st==='Non obligatoire'?'n':BAD_ST.includes(st)?'r':WARN_ST.includes(st)?'o':'g';
-const DOT_TXT={g:'conforme(s)',o:'date(s) courte(s)',r:'à traiter',n:'non obligatoire(s)'};
+const stClass=st=>st==='Facultatif'?'n':BAD_ST.includes(st)?'r':WARN_ST.includes(st)?'o':'g';
+const DOT_TXT={g:'conforme(s)',o:'date(s) courte(s)',r:'à traiter',n:'facultatif(s)'};
 const dot=(c,n,t,kind,v)=>`<i class="dot ${c}${n?' blink':' off'}" title="${n} ${t}" data-dk="${c}" data-dkind="${kind||''}" data-dv="${esc(v||'')}" role="button"></i>`;
 const dotsHtml=(h,v,kind)=>`<span class="dots">${dot('g',h.g,DOT_TXT.g,kind,v)}${dot('o',h.o,DOT_TXT.o,kind,v)}${dot('r',h.r,DOT_TXT.r+' (périmé, manquant ou absent)',kind,v)}${dot('n',h.n,DOT_TXT.n,kind,v)}</span>`;
 function statusEntries(kind,v,cls){
@@ -106,7 +106,7 @@ function statusEntries(kind,v,cls){
   .sort((a,b)=>_coll.compare(zoneCode(a.e.vehicle),zoneCode(b.e.vehicle))||catRank(zoneCode(a.e.vehicle),a.e.category)-catRank(zoneCode(b.e.vehicle),b.e.category)||_coll.compare(a.e.family?.name||a.e.items[0].name,b.e.family?.name||b.e.items[0].name));
 }
 function openStatusList(kind,v,cls){
- const list=statusEntries(kind,v,cls),lab={g:'Conformes',o:'Dates courtes',r:'À traiter',n:'Non obligatoire'}[cls];
+ const list=statusEntries(kind,v,cls),lab={g:'Conformes',o:'Dates courtes',r:'À traiter',n:'Facultatif'}[cls];
  $('#stEyebrow').textContent=(kind==='vsl'?'VSL / TAXI':'AMBULANCE')+' · '+v;$('#stTitle').innerHTML=`<i class="dot ${cls}"></i> ${lab} (${list.length})`;
  $('#stList').innerHTML=list.length?list.map(({e,s})=>{const t=e.family?.name||e.items[0].name,z=kind==='vsl'?e.category:zoneCode(e.vehicle)+' · '+e.category;
   return `<div class="st-row"><div class="st-main"><b>${esc(t)}</b><br><small>${esc(z)} · Réel ${e.items.every(i=>i.actual==null)?'—':s.qty}${s.required?' / ARS '+s.required:''}${s.expiry?' · '+dateFR(s.expiry):''}</small><br><span class="pill ${badgeClass(s.status)}">${esc(s.status)}</span></div><button type="button" class="small-btn" data-stedit="${esc(e.items[0].id)}">Ouvrir</button></div>`}).join(''):'<div class="empty">Aucun matériel dans cette catégorie.</div>';
@@ -273,7 +273,7 @@ function dueClass(kind,v){
  return started?' soon':' late';
 }
 function verifyHead(kind,v){const x=verifyInfo(kind,v);return x.total?`<span class="ico-item${dueClass(kind,v)}" title="Échéance de vérification" aria-label="Échéance de vérification${x.due?' dépassée':''}">📅 ${x.next.toLocaleDateString('fr-FR')}</span>`:''}
-const verifyLine=(kind,v)=>{const h=vehHealth(kind).get(v)||{g:0,o:0,r:0,n:0};return `<div class="health"><span class="hs" data-dk="g" data-dkind="${kind}" data-dv="${esc(v)}"><span class="hs-top"><i class="dot g blink"></i><b>${h.g}</b></span><span class="hs-lab">${h.g>1?'conformes':'conforme'}</span></span><span class="hs" data-dk="o" data-dkind="${kind}" data-dv="${esc(v)}"><span class="hs-top"><i class="dot o blink"></i><b>${h.o}</b></span><span class="hs-lab">${h.o>1?'dates courtes':'date courte'}</span></span><span class="hs" data-dk="n" data-dkind="${kind}" data-dv="${esc(v)}"><span class="hs-top"><i class="dot n"></i><b>${h.n}</b></span><span class="hs-lab">non obligatoire</span></span><span class="hs" data-dk="r" data-dkind="${kind}" data-dv="${esc(v)}"><span class="hs-top"><i class="dot r blink"></i><b>${h.r}</b></span><span class="hs-lab">à traiter</span></span></div>`};
+const verifyLine=(kind,v)=>{const h=vehHealth(kind).get(v)||{g:0,o:0,r:0,n:0};return `<div class="health"><span class="hs" data-dk="g" data-dkind="${kind}" data-dv="${esc(v)}"><span class="hs-top"><i class="dot g blink"></i><b>${h.g}</b></span><span class="hs-lab">${h.g>1?'conformes':'conforme'}</span></span><span class="hs" data-dk="o" data-dkind="${kind}" data-dv="${esc(v)}"><span class="hs-top"><i class="dot o blink"></i><b>${h.o}</b></span><span class="hs-lab">${h.o>1?'dates courtes':'date courte'}</span></span><span class="hs" data-dk="n" data-dkind="${kind}" data-dv="${esc(v)}"><span class="hs-top"><i class="dot n"></i><b>${h.n}</b></span><span class="hs-lab">facultatif</span></span><span class="hs" data-dk="r" data-dkind="${kind}" data-dv="${esc(v)}"><span class="hs-top"><i class="dot r blink"></i><b>${h.r}</b></span><span class="hs-lab">à traiter</span></span></div>`};
 const verifyLineOld=(kind,v)=>{const x=verifyInfo(kind,v);return `<div>Vérification : ${x.last?dateFR(x.last.slice(0,10)):'jamais'} · familles vérifiées ${x.done}/${x.total} ${x.total?(x.due?'<span class="pill bad">À vérifier</span>':'<span class="pill good">À jour</span>'):''}${x.total?` <small>(échéance le ${x.next.toLocaleDateString('fr-FR')})</small>`:''}</div>`};
 const chkBtn=(kind,v,g)=>{const ok=!!chkMap(kind,v)[g];return `<button type="button" class="chk ${ok?'ok':'ko'}" data-chk="1" data-ck="${kind}" data-cv="${esc(v)}" data-cg="${esc(g)}" aria-label="${ok?'Famille vérifiée':'Famille non vérifiée'}">${ok?'✓':'✕'}</button>`};
 function toggleCheck(kind,v,g){
@@ -337,7 +337,7 @@ $('#vslSave').onclick=()=>{
 };
 
 let alertSrc='amb',alertType='r';
-const ALERT_CATS=[['g','Conformes'],['o','Dates courtes'],['n','Non obligatoire'],['r','À traiter'],['s','⚠️ Signaler']];
+const ALERT_CATS=[['g','Conformes'],['o','Dates courtes'],['n','Facultatif'],['r','À traiter'],['s','⚠️ Signaler']];
 const ALERT_SRC=[['amb','Ambulance'],['vsl','VSL / Taxi'],['mag','Magasin']];
 // chaque entrée : [matériel, statut, catégorie g/o/r]
 function alertEntries(src){
