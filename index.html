@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101923"><meta name="description" content="Gestion locale du matériel des ambulances, contrôles, transferts et sauvegardes.">
-  <link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="style.css?v=21">
+  <link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="style.css?v=22">
   <title>Inventaire Ambulance</title>
 </head>
 <body>
@@ -68,7 +68,6 @@
       <div class="dialog-head"><div><div class="eyebrow">RÉGLAGES · VERSION 19</div><h2>Catégories et sauvegarde</h2></div><button type="button" class="icon-btn" id="closeSettingsBtn" aria-label="Fermer">×</button></div>
       <details class="form-card fold" id="verifyCard" open>
         <summary><h3>Vérification des véhicules</h3></summary>
-        <p class="muted">Chaque véhicule (ambulance ou VSL / Taxi) doit être vérifié à intervalle régulier. Un véhicule est vérifié uniquement lorsque toutes ses familles de matériel sont cochées ✓ dans l’onglet Véhicule. Le contour du véhicule devient rouge et un rappel s’affiche quand l’échéance est dépassée.</p>
         <label>Délai entre deux vérifications (jours)<input id="verifyDays" type="number" min="1" max="365" step="1"></label>
         <div class="chip-row" id="verifyPresets"><button type="button" class="chip" data-vd="7">7 j</button><button type="button" class="chip" data-vd="15">15 j</button><button type="button" class="chip" data-vd="30">1 mois</button><button type="button" class="chip" data-vd="60">2 mois</button><button type="button" class="chip" data-vd="90">3 mois</button></div>
         <div id="verifList"></div>
@@ -172,5 +171,5 @@
     </form>
   </dialog>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=21"></script>
+  <script src="app.js?v=22"></script>
 </body></html>

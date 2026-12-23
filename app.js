@@ -734,9 +734,9 @@ $('#addMagCatBtn').onclick=()=>{const v=$('#newMagCatInput').value.trim();if(!v)
 function dueNow(kind,v){const r=vehRec(kind,v);r.dueBase=ymd(new Date(Date.now()-864e5));r.delay=null;r.nagAt=null}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-vdue]');if(!b)return;dueNow(b.dataset.kind,b.dataset.vdue);save();toast(b.dataset.vdue+' : vérification à faire au plus tôt')});
 function renderVerifList(){
- const row=(kind,v)=>{const x=verifyInfo(kind,v);return `<div class="verif-row"><div class="vr-main"><b>${esc(v)}</b><br><small><span class="${dueClass(kind,v)}">Échéance : ${x.next.toLocaleDateString('fr-FR')}</span> · Dernière vérification : ${x.last?dateFR(x.last.slice(0,10)):'jamais'}${x.total?' · '+x.done+'/'+x.total+' familles':''}</small></div></div>`};
- $('#verifList').innerHTML=`<button type="button" class="secondary" id="dueAllBtn" style="width:100%;margin:8px 0">Tous les véhicules : à vérifier au plus tôt</button><div class="chip-label" style="margin-top:10px">Ambulances</div>${ambulanceNames().map(v=>row('amb',v)).join('')}<div class="chip-label" style="margin-top:10px">VSL / Taxi</div>${vslNames().map(v=>row('vsl',v)).join('')}`;
- $('#dueAllBtn').onclick=()=>{if(!confirm('Mettre tous les véhicules en « à vérifier au plus tôt » ?'))return;ambulanceNames().forEach(v=>dueNow('amb',v));vslNames().forEach(v=>dueNow('vsl',v));save();renderVerifList();toast('Tous les véhicules sont à vérifier')};
+ const btn=(k,t)=>`<button type="button" class="secondary" data-dueall="${k}" style="width:100%;margin-top:8px">${t}</button>`;
+ $('#verifList').innerHTML=btn('amb','Vérifier toutes les ambulances')+btn('vsl','Vérifier tous les VSL / Taxi');
+ $$('[data-dueall]').forEach(b=>b.onclick=()=>{const k=b.dataset.dueall,label=k==='amb'?'toutes les ambulances':'tous les VSL / Taxi';if(!confirm('Mettre '+label+' en « à vérifier au plus tôt » ?'))return;(k==='amb'?ambulanceNames():vslNames()).forEach(v=>dueNow(k,v));save();toast('Vérification demandée pour '+label)});
 }
 $('#verifyDays').onchange=()=>{state.settings.verifyDays=Math.min(365,Math.max(1,Number($('#verifyDays').value)||30));$('#verifyDays').value=state.settings.verifyDays;save();renderVerifList();toast('Délai de vérification enregistré')};
 $$('[data-vd]').forEach(b=>b.onclick=()=>{state.settings.verifyDays=Number(b.dataset.vd);$('#verifyDays').value=b.dataset.vd;save();toast('Délai de vérification enregistré')});
