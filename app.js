@@ -39,16 +39,16 @@ function loadSeed(){return fetch('./inventory-seed.json').then(r=>r.json())}
 function save(){state.seedVersion=seed.version;localStorage.setItem(STORE,JSON.stringify(state));render()}
 function dateStatus(item){
  if(item.expiry){const d=new Date(item.expiry+'T23:59:59'),now=new Date(),limit=new Date();limit.setMonth(limit.getMonth()+6);if(d<new Date(new Date().toDateString()))return 'Périmé';if(d<=limit)return 'Date courte'}
- if(item.sourceFlag==='X')return 'À remplacer (sans péremption)';
- if(item.sourceFlag==='!')return 'À contrôler (sans péremption)';
- if(item.sourceFlag==='✓')return 'Conforme (sans péremption)';
+ if(item.sourceFlag==='X')return 'À remplacer';
+ if(item.sourceFlag==='!')return 'À contrôler';
+ if(item.sourceFlag==='✓')return 'Conforme';
  if(item.expiry)return 'Conforme';return 'Date absente'
 }
-const STATUS_ORDER=['Signaler','Périmé','Manquant / quantité insuffisante','Date courte','À remplacer (sans péremption)','À contrôler (sans péremption)','Date absente','Conforme','Conforme (sans péremption)','Non obligatoire'];
+const STATUS_ORDER=['Signaler','Périmé','Manquant','Date courte','À remplacer','À contrôler','Date absente','Conforme','Conforme','Non obligatoire'];
 function entitySummary(items,family,controls=[]){
  const vsl=items.length&&isVsl(items[0]);
  if(!family){
-  const order=STATUS_ORDER,_o=['Signaler','Périmé','Manquant / quantité insuffisante','Date courte','À remplacer (sans péremption)','À contrôler (sans péremption)','Date absente','Conforme','Conforme (sans péremption)'];
+  const order=STATUS_ORDER,_o=['Signaler','Périmé','Manquant','Date courte','À remplacer','À contrôler','Date absente','Conforme','Conforme'];
   const sts=items.map(itemStatus).sort((a,b)=>order.indexOf(a)-order.indexOf(b));
   const q=items.reduce((n,i)=>n+Number(i.actual||0),0),r=items.reduce((n,i)=>n+Number(i.required||0),0);
   return {qty:q,required:r,expiry:items.map(i=>i.expiry).filter(Boolean).sort()[0]||null,status:!vsl&&!r&&!q&&sts[0]!=='Signaler'?'Non obligatoire':sts[0]};
@@ -61,14 +61,14 @@ function entitySummary(items,family,controls=[]){
  let status;
  if(items.some(i=>i.nonOperational))status='Signaler';
  else if(ds==='Périmé')status=ds;
- else if(qty<required)status='Manquant / quantité insuffisante';
- else status=ds==='Date absente'&&!vsl?(qty===0?'Manquant / quantité insuffisante':'Conforme (sans péremption)'):ds;
+ else if(qty<required)status='Manquant';
+ else status=ds==='Date absente'&&!vsl?(qty===0?'Manquant':'Conforme'):ds;
  if(!vsl&&!required&&!qty&&status!=='Signaler')status='Non obligatoire';
  return {qty,required,expiry,status};
 }
 const qtyZeroNoDate=i=>i.actual!=null&&(Number(i.actual)||0)===0&&!i.expiry;
-function itemStatus(i){if(i.nonOperational)return 'Signaler';if(!isVsl(i)&&!Number(i.required)&&!Number(i.actual))return 'Non obligatoire';const ds=dateStatus(i);if(ds==='Périmé')return ds;if(i.actual<i.required||qtyZeroNoDate(i))return 'Manquant / quantité insuffisante';if(!i.expiry&&i.actual!=null)return 'Conforme (sans péremption)';return ds}
-function badgeClass(s){if(s==='Non obligatoire')return 'opt';if(s==='Absent')return 'bad';if(s==='Conforme'||s==='Conforme (sans péremption)')return 'good';if(s==='Date courte'||s==='À contrôler (sans péremption)')return 'warn';if(s==='Signaler'||s==='Périmé'||s==='Manquant / quantité insuffisante'||s==='À remplacer (sans péremption)'||s==='Date absente')return 'bad';return 'info'}
+function itemStatus(i){if(i.nonOperational)return 'Signaler';if(!isVsl(i)&&!Number(i.required)&&!Number(i.actual))return 'Non obligatoire';const ds=dateStatus(i);if(ds==='Périmé')return ds;if(i.actual<i.required||qtyZeroNoDate(i))return 'Manquant';if(!i.expiry&&i.actual!=null)return 'Conforme';return ds}
+function badgeClass(s){if(s==='Non obligatoire')return 'opt';if(s==='Absent')return 'bad';if(s==='Conforme'||s==='Conforme')return 'good';if(s==='Date courte'||s==='À contrôler')return 'warn';if(s==='Signaler'||s==='Périmé'||s==='Manquant'||s==='À remplacer'||s==='Date absente')return 'bad';return 'info'}
 const isVsl=i=>i.fleet==='vsl';
 const ambItems=()=>state.items.filter(i=>!isVsl(i)),vslItems=()=>state.items.filter(isVsl);
 let invMode=(()=>{try{return localStorage.getItem('inventaire-mode')==='vsl'?'vsl':'amb'}catch(e){return 'amb'}})();
@@ -88,7 +88,7 @@ function initFilters(){
  $('#modeAmb').classList.toggle('active',invMode==='amb');$('#modeVsl').classList.toggle('active',invMode==='vsl');
  $('#searchInput').placeholder=invMode==='vsl'?'Nom du matériel VSL / Taxi…':'Nom du matériel…';
 }
-const BAD_ST=['Périmé','Manquant / quantité insuffisante','Signaler'],WARN_ST=['Date courte'];
+const BAD_ST=['Périmé','Manquant','Signaler'],WARN_ST=['Date courte'];
 function vehHealth(kind){
  const out=new Map();
  for(const e of makeEntities(kind==='vsl'?vslItems():ambItems())){
@@ -100,7 +100,7 @@ function vehHealth(kind){
 const stClass=st=>st==='Non obligatoire'?'n':BAD_ST.includes(st)?'r':WARN_ST.includes(st)?'o':'g';
 const DOT_TXT={g:'conforme(s)',o:'date(s) courte(s)',r:'à traiter',n:'non obligatoire(s)'};
 const dot=(c,n,t,kind,v)=>`<i class="dot ${c}${n?' blink':' off'}" title="${n} ${t}" data-dk="${c}" data-dkind="${kind||''}" data-dv="${esc(v||'')}" role="button"></i>`;
-const dotsHtml=(h,v,kind)=>`<span class="dots">${dot('g',h.g,DOT_TXT.g,kind,v)}${dot('o',h.o,DOT_TXT.o,kind,v)}${dot('r',h.r,DOT_TXT.r+' (périmé, quantité insuffisante ou absente)',kind,v)}${dot('n',h.n,DOT_TXT.n,kind,v)}</span>`;
+const dotsHtml=(h,v,kind)=>`<span class="dots">${dot('g',h.g,DOT_TXT.g,kind,v)}${dot('o',h.o,DOT_TXT.o,kind,v)}${dot('r',h.r,DOT_TXT.r+' (périmé, manquant ou absent)',kind,v)}${dot('n',h.n,DOT_TXT.n,kind,v)}</span>`;
 function statusEntries(kind,v,cls){
  return makeEntities(kind==='vsl'?vslItems():ambItems()).filter(e=>e.vehicle.split(' - ')[0]===v).map(e=>({e,s:entitySummary(e.items,e.family,e.controlItems||[])})).filter(x=>stClass(x.s.status)===cls)
   .sort((a,b)=>_coll.compare(zoneCode(a.e.vehicle),zoneCode(b.e.vehicle))||catRank(zoneCode(a.e.vehicle),a.e.category)-catRank(zoneCode(b.e.vehicle),b.e.category)||_coll.compare(a.e.family?.name||a.e.items[0].name,b.e.family?.name||b.e.items[0].name));
@@ -144,7 +144,7 @@ function fillTransferVehicles(){
 }
 function metrics(){
  const all=effectiveInventoryItems(),groups=makeEntities(state.items).filter(e=>e.family),present=all.reduce((n,i)=>n+Number(i.actual||0),0),short=all.filter(i=>!familyInfo(i)&&dateStatus(i)==='Date courte').length+groups.filter(e=>entitySummary(e.items,e.family,e.controlItems||[]).status==='Date courte').length,missing=all.filter(i=>!familyInfo(i)&&i.actual<i.required).length+groups.filter(e=>entitySummary(e.items,e.family,e.controlItems||[]).qty<e.family.required).length,defects=all.filter(i=>i.nonOperational).length,expired=all.filter(i=>!familyInfo(i)&&dateStatus(i)==='Périmé').length+groups.filter(e=>entitySummary(e.items,e.family,e.controlItems||[]).status==='Périmé').length;
- $('#summary').innerHTML=`<div class="metric"><strong>${all.length.toLocaleString('fr-FR')}</strong><span>Références matériel</span></div><div class="metric"><strong>${present.toLocaleString('fr-FR')}</strong><span>Unités présentes</span></div><div class="metric"><strong>${missing.toLocaleString('fr-FR')}</strong><span>Manquants / insuffisants</span></div><div class="metric"><strong>${(short+defects+expired).toLocaleString('fr-FR')}</strong><span>Alertes à traiter</span></div>`;
+ $('#summary').innerHTML=`<div class="metric"><strong>${all.length.toLocaleString('fr-FR')}</strong><span>Références matériel</span></div><div class="metric"><strong>${present.toLocaleString('fr-FR')}</strong><span>Unités présentes</span></div><div class="metric"><strong>${missing.toLocaleString('fr-FR')}</strong><span>Manquants</span></div><div class="metric"><strong>${(short+defects+expired).toLocaleString('fr-FR')}</strong><span>Alertes à traiter</span></div>`;
 }
 function familyChildren(parent,items){
  const f=familyParent(parent);if(!f)return [];
@@ -181,7 +181,7 @@ const famActions=e=>`<div class="fam-actions"><button type="button" class="small
 function familyRows(e){return familyVariants(e.family,e.items).map(v=>{const rows=e.items.filter(i=>variantName(i,e.family)===v);return rows.length?rows.map(i=>itemLine(i,v)).join(''):isVsl(e.items[0])?'':`<div class="variant-row"><div class="variant-info"><strong>${esc(v)}</strong><span>Réel 0 · aucun stock</span></div></div>`}).join('')+e.items.filter(i=>!variantName(i,e.family)).map(i=>itemLine(i,'Variante non renseignée')).join('')}
 const entBadge=e=>{const keys=e.family?['item:'+e.items[0].id+':'+e.family.kind]:e.items.map(i=>'item:'+i.id);for(const k of keys){const b=listBadge(k);if(b)return ' '+b}return ''};
 function entityCard(e){
- const s=entitySummary(e.items,e.family,e.controlItems||[]),title=e.family?.name||e.items[0].name,hidePill=isVsl(e.items[0])&&['Date absente','Conforme (sans péremption)','À contrôler (sans péremption)'].includes(s.status),pill=(hidePill?'':`<span class="pill ${badgeClass(s.status)}">${esc(s.status)}</span>`)+entBadge(e);
+ const s=entitySummary(e.items,e.family,e.controlItems||[]),title=e.family?.name||e.items[0].name,hidePill=isVsl(e.items[0])&&['Date absente','Conforme','À contrôler'].includes(s.status),pill=(hidePill?'':`<span class="pill ${badgeClass(s.status)}">${esc(s.status)}</span>`)+entBadge(e);
  if(!e.family&&e.items.length===1){const i=e.items[0];
   return `<article class="item-card single${!isVsl(i)&&!s.required?' optional':''}">${btns(i)}<div class="entity-main"><div class="item-name">${esc(title)} ${pill}</div><div class="item-meta">${itemMeta(i)}</div>${i.defect?`<div class="item-meta defect-text">Défaut : ${esc(i.defect)}</div>`:''}</div></article>`}
  const details=e.family?familyRows(e):e.items.map((i,k)=>itemLine(i,i.location||('Ligne '+(k+1)),{noLoc:true})).join('');
@@ -440,7 +440,7 @@ function parseMagDates(txt){
   m=t.match(/^(\d{1,2})\/(\d{2,4})$/);if(m&&+m[1]>=1&&+m[1]<=12){let y=+m[2];if(y<100)y+=2000;ds.push(new Date(y,+m[1]-1,1))}}
  if(!ds.length)return null;const d=new Date(Math.min(...ds));return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')
 }
-function magStatus(m){if(m.qty===0)return 'Rupture';if(m.expiry){const s=dateStatus({expiry:m.expiry,sourceFlag:null});if(s==='Périmé'||s==='Date courte')return s;return Number(m.qty)>0?'Conforme':null}return Number(m.qty)>0?'Conforme (sans péremption)':null}
+function magStatus(m){if(m.qty===0)return 'Rupture';if(m.expiry){const s=dateStatus({expiry:m.expiry,sourceFlag:null});if(s==='Périmé'||s==='Date courte')return s;return Number(m.qty)>0?'Conforme':null}return Number(m.qty)>0?'Conforme':null}
 function magCard(m){
  const st=magStatus(m),pill=st?`<span class="pill ${st==='Rupture'?'bad':badgeClass(st)}">${esc(st)}</span>`:'';
  const meta=[m.qty==null?null:`Qté <b>${m.qty}</b>`,m.unit!=null?'/u '+m.unit:null,m.expiryRaw?esc(m.expiryRaw):null].filter(Boolean).join(' · ');
