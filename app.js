@@ -228,11 +228,17 @@ function renderByLoc(){
  const block=(z,loc,l)=>{
   const key='LOC||'+veh+'||'+z+'||'+loc,cats=new Map(),one=loc==='Sans emplacement'||loc.includes(' / ')?'':loc;
   l.forEach(e=>(cats.get(e.category)||cats.set(e.category,[]).get(e.category)).push(e));
-  const body=[...cats].map(([c,es])=>`<div class="vsl-cat"><span>${esc(c)}</span><span class="sum-right">${chkBtn(invMode,veh,vsl?c:z+'|'+c)}${addBtn(veh,z,c).replace('data-addcat','data-al="'+esc(one)+'" data-addcat')}</span></div>${es.map(entityCard).join('')}`).join('');
-  return `<details class="cat-group" data-key="${esc(key)}"${q||openCats.get(key)?' open':''}><summary><span>${esc(loc)}</span><span>${l.length}</span></summary>${body}</details>`};
+  const body=[...cats].map(([c,es])=>`<div class="vsl-cat"><span>${esc(c)}</span></div>${es.map(entityCard).join('')}`).join('');
+  const gs=[...cats.keys()].map(c=>vsl?c:z+'|'+c),ok=gs.every(g=>chkMap(invMode,veh)[g]);
+  const chk=`<button type="button" class="chk ${ok?'ok':'ko'}" data-locchk="${esc(JSON.stringify(gs))}" aria-label="${ok?'Emplacement vérifié':'Emplacement non vérifié'}">${ok?'✓':'✕'}</button>`;
+  const add=addBtn(veh,z,[...cats.keys()][0]).replace('data-addcat','data-al="'+esc(one)+'" data-addcat');
+  return `<details class="cat-group" data-key="${esc(key)}"${q||openCats.get(key)?' open':''}><summary><span>${esc(loc)}</span><span class="sum-right"><span>${l.length}</span>${chk}${add}</span></summary>${body}</details>`};
  const html=[...zones].sort((a,b)=>ZONE_ORDER.indexOf(a[0])-ZONE_ORDER.indexOf(b[0])).map(([z,m])=>(vsl?'':`<div class="group-title zone-title"><span>${esc(ZONE_NAMES[z]||z)}</span><span>${[...m.values()].reduce((n,x)=>n+x.length,0)} matériel(s)</span></div>`)+[...m].sort((a,b)=>_coll.compare(a[0],b[0])).map(([loc,l])=>block(z,loc,l)).join('')).join('');
  $('#inventoryList').innerHTML=(vsl?vehInfoHtml(vslInfoOf(veh),'vsl'):ambInfoBlock(veh))+(html||'<div class="empty">Aucun matériel.</div>');
  bindAddCat($('#inventoryList'));
+ $$('[data-locchk]').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();
+  const gs=JSON.parse(b.dataset.locchk),m=chkMap(invMode,veh),todo=gs.filter(g=>!m[g]);
+  (todo.length?todo:gs).forEach(g=>toggleCheck(invMode,veh,g))});
  bindVehInfo();$('#inventoryList').querySelectorAll('details.cat-group').forEach(d=>d.addEventListener('toggle',()=>openCats.set(d.dataset.key,d.open)));
  bindItemActions($('#inventoryList'));
 }
