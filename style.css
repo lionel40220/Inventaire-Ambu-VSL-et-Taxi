@@ -271,3 +271,5 @@ details.more[open]>summary{margin-bottom:8px}
 #groupBar{display:flex;justify-content:center;gap:8px;margin:8px 0}
 #groupBar:empty{display:none}
 .st-btns{display:flex;flex-direction:column;gap:6px}
+
+.zone-title,.zone-title span{color:var(--green,#1f9d55)}
