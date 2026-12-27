@@ -109,8 +109,9 @@ function openStatusList(kind,v,cls){
  const list=statusEntries(kind,v,cls),lab={g:'Conformes',o:'Dates courtes',r:'À traiter',n:'Facultatif'}[cls];
  $('#stEyebrow').textContent=(kind==='vsl'?'VSL / TAXI':'AMBULANCE')+' · '+v;$('#stTitle').innerHTML=`<i class="dot ${cls}"></i> ${lab} (${list.length})`;
  $('#stList').innerHTML=list.length?list.map(({e,s})=>{const t=e.family?.name||e.items[0].name,z=kind==='vsl'?e.category:zoneCode(e.vehicle)+' · '+e.category;
-  return `<div class="st-row"><div class="st-main"><b>${esc(t)}</b><br><small>${esc(z)} · Réel ${e.items.every(i=>i.actual==null)?'—':s.qty}${s.required?' / ARS '+s.required:''}${s.expiry?' · '+dateFR(s.expiry):''}</small><br><span class="pill ${badgeClass(s.status)}">${esc(s.status)}</span></div><button type="button" class="small-btn" data-stedit="${esc(e.items[0].id)}">Ouvrir</button></div>`}).join(''):'<div class="empty">Aucun matériel dans cette catégorie.</div>';
+  return `<div class="st-row"><div class="st-main"><b>${esc(t)}</b><br><small>${esc(z)} · Réel ${e.items.every(i=>i.actual==null)?'—':s.qty}${s.required?' / ARS '+s.required:''}${s.expiry?' · '+dateFR(s.expiry):''}</small><br><span class="pill ${badgeClass(s.status)}">${esc(s.status)}</span></div><div class="st-btns"><button type="button" class="small-btn" data-stedit="${esc(e.items[0].id)}">Ouvrir</button><button type="button" class="small-btn danger-outline" data-stflag="${esc(e.items[0].id)}">⚠️ Signaler</button></div></div>`}).join(''):'<div class="empty">Aucun matériel dans cette catégorie.</div>';
  $$('[data-stedit]').forEach(b=>b.onclick=()=>{$('#statusDialog').close();openEdit(b.dataset.stedit)});
+ $$('[data-stflag]').forEach(b=>b.onclick=()=>{$('#statusDialog').close();openEdit(b.dataset.stflag);$('#itemNonOp').checked=true;$('#itemDefectRow').style.display='';$('#itemDefect').focus()});
  $('#statusDialog').showModal();
 }
 $('#stClose').onclick=()=>$('#statusDialog').close();
@@ -204,9 +205,25 @@ const CAT_ORDER={C:['Kit','Ventilation et aspiration','Oxygène','Protection et 
 const openCats=new Map(),catData=new Map();
 const zoneCode=v=>v.includes(' - ')?v.split(' - ').slice(1).join(' - ').trim():'';
 function catRank(zc,c){const k=(CAT_ORDER[zc==='SS/C'?'SS':zc]||[]).indexOf(c);if(k>=0)return k;if(/^Tiroir \d/.test(c))return 50+parseInt(c.slice(7));return c==='Autres'?99:90}
+let groupBy='fam';
+function buildGroupBar(){
+ let bar=$('#groupBar');if(!bar){$('#inventoryList').insertAdjacentHTML('beforebegin','<div id="groupBar"></div>');bar=$('#groupBar')}
+ bar.innerHTML=($('#vehicleFilter').value||'Tous')==='Tous'?'':[['fam','Par famille'],['loc','Par emplacement']].map(([k,l])=>`<button type="button" class="chip${groupBy===k?' active':''}" data-gb="${k}">${l}</button>`).join('');
+ bar.querySelectorAll('[data-gb]').forEach(b=>b.onclick=()=>{groupBy=b.dataset.gb;renderInventory()});
+}
+function renderByLoc(){
+ const vsl=invMode==='vsl',veh=$('#vehicleFilter').value,zone=$('#zoneFilter').value||'Toutes',q=$('#searchInput').value.trim().toLocaleLowerCase('fr');
+ const items=(vsl?vslItems().filter(i=>i.vehicle===veh):ambItems().filter(i=>i.vehicle.startsWith(veh+' - ')&&(zone==='Toutes'||zoneCode(i.vehicle)===zone))).filter(i=>!q||(i.name+' '+i.category+' '+(i.location||'')).toLocaleLowerCase('fr').includes(q));
+ const by=new Map();
+ for(const e of makeEntities(items)){const loc=[...new Set(e.items.map(i=>i.location).filter(Boolean))].join(' / ')||'Sans emplacement',g=vsl?loc:(ZONE_NAMES[zoneCode(e.vehicle)]||zoneCode(e.vehicle))+' · '+loc;(by.get(g)||by.set(g,[]).get(g)).push(e)}
+ $('#inventoryList').innerHTML=(vsl?vehInfoHtml(vslInfoOf(veh),'vsl'):ambInfoBlock(veh))+([...by].sort((a,b)=>_coll.compare(a[0],b[0])).map(([g,l])=>`<details class="cat-group" data-key="${esc('LOC||'+veh+'||'+g)}"${q||openCats.get('LOC||'+veh+'||'+g)?' open':''}><summary><span>${esc(g)}</span><span>${l.length}</span></summary>${l.map(entityCard).join('')}</details>`).join('')||'<div class="empty">Aucun matériel.</div>');
+ bindVehInfo();$('#inventoryList').querySelectorAll('details.cat-group').forEach(d=>d.addEventListener('toggle',()=>openCats.set(d.dataset.key,d.open)));
+ bindItemActions($('#inventoryList'));
+}
 function renderInventory(){
- buildVehBar();
- if(invMode==='vsl'){renderVsl();return}
+ buildVehBar();buildGroupBar();
+ if(groupBy==='loc'&&($('#vehicleFilter').value||'Tous')!=='Tous'){renderByLoc();return}
+  if(invMode==='vsl'){renderVsl();return}
  const veh=$('#vehicleFilter').value||'Tous',zone=$('#zoneFilter').value||'Toutes',q=$('#searchInput').value.trim().toLocaleLowerCase('fr');
  const filtered=ambItems().filter(i=>(veh==='Tous'||i.vehicle.startsWith(veh+' - '))&&(zone==='Toutes'||zoneCode(i.vehicle)===zone)&&(!q||(i.name+' '+i.category+' '+i.location+' '+i.vehicle).toLocaleLowerCase('fr').includes(q)));
  const cmp=(a,b)=>a.localeCompare(b,'fr',{numeric:true});

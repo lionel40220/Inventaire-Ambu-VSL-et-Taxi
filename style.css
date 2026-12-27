@@ -267,3 +267,7 @@ details.more[open]>summary{margin-bottom:8px}
 #inventoryList .item-card > .entity-main > .item-name > .pill,#inventoryList .item-card > details > summary > .item-name > .pill,#alertGroups .alert-card > .item-top + .pill{width:30px;padding:3px 1px;white-space:normal;text-align:center;line-height:1.05;font-size:.62rem}
 #inventoryList .item-meta,#alertGroups .item-meta{margin-top:1px;line-height:1.3}
 #alertGroups .small-btn{padding:4px 8px;font-size:.75rem}
+
+#groupBar{display:flex;justify-content:center;gap:8px;margin:8px 0}
+#groupBar:empty{display:none}
+.st-btns{display:flex;flex-direction:column;gap:6px}
