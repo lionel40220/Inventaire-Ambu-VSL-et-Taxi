@@ -273,3 +273,6 @@ details.more[open]>summary{margin-bottom:8px}
 .st-btns{display:flex;flex-direction:column;gap:6px}
 
 .zone-title,.zone-title span{color:var(--green,#1f9d55)}
+
+.zone-row{display:flex;gap:6px;margin-bottom:6px}
+.zone-row input{flex:1;min-width:0;margin:0}
