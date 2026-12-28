@@ -211,7 +211,7 @@ const ZONE_ORDER=['C','SS','SS/C','T'];
 const CAT_ORDER={C:['Kit','Ventilation et aspiration','Oxygène','Protection et Hygiène','Immobilisation et sécurisation','Mobilisation','Appareil','Évacuation et Élimination'],SS:['Ventilation et aspiration','Canule de guedel','Oxygène','Protection et Hygiène','Hémorragies et plaies','Immobilisation','Accouchement','Appareil','Sacs pédiatrique'],T:['Tiroir 1','Tiroir 2','Tiroir 3','Tiroir 4']};
 const openCats=new Map(),catData=new Map();
 const zoneCode=v=>v.includes(' - ')?v.split(' - ').slice(1).join(' - ').trim():'';
-function catRank(zc,c){if(state.catOrder){const i=state.catOrder.indexOf(c);return c==='Autres'?999:i<0?900:i}const k=(CAT_ORDER[zc==='SS/C'?'SS':zc]||[]).indexOf(c);if(k>=0)return k;if(/^Tiroir \d/.test(c))return 50+parseInt(c.slice(7));return c==='Autres'?99:90}
+function catRank(zc,c){const zo=state.zoneOrder?.[zc];if(zo){const i=zo.indexOf(c);return c==='Autres'?999:i<0?900:i}if(state.catOrder){const i=state.catOrder.indexOf(c);return c==='Autres'?999:i<0?900:i}const k=(CAT_ORDER[zc==='SS/C'?'SS':zc]||[]).indexOf(c);if(k>=0)return k;if(/^Tiroir \d/.test(c))return 50+parseInt(c.slice(7));return c==='Autres'?99:90}
 let groupBy='fam';
 function buildGroupBar(){
  let bar=$('#groupBar');if(!bar){$('#inventoryList').insertAdjacentHTML('beforebegin','<div id="groupBar"></div>');bar=$('#groupBar')}
@@ -626,16 +626,16 @@ function ensureCats(){
 const orderedCats=()=>{const d=c=>{const i=[...new Set([...CAT_ORDER.C,...CAT_ORDER.SS,...CAT_ORDER.T])].indexOf(c);return i<0?900:i};
  return allCatNames().filter(c=>c!=='Autres').sort((a,b)=>state.catOrder?catRank('',a)-catRank('',b):d(a)-d(b))};
 function moveCat(c,dir,visible){
- const all=orderedCats(),other=visible[visible.indexOf(c)+dir];if(!other)return;
- const i=all.indexOf(c),j=all.indexOf(other);[all[i],all[j]]=[all[j],all[i]];state.catOrder=all;
- [state.categories,state.vslGroups].forEach(l=>l.sort((a,b)=>catRank('',a)-catRank('',b)));
+ const l=[...visible],i=l.indexOf(c),j=i+dir;if(j<0||j>=l.length)return;[l[i],l[j]]=[l[j],l[i]];
+ if(catView==='vsl')state.vslGroups=[...l,...state.vslGroups.filter(x=>!l.includes(x))];
+ else (state.zoneOrder||(state.zoneOrder={}))[catView]=l;
  save();renderCats();
 }
 function catsForZone(zc){
  const d=catsBase(zc),m=state.catZones||{};
  if(!CAT_ORDER[zc]&&zc!=='SS/C')return state.categories.filter(c=>c==='Autres'||m[c]?.includes(zc));
  const list=[...d.filter(c=>!m[c]||m[c].includes(zc)),...state.categories.filter(c=>!d.includes(c)&&m[c]?.includes(zc))];
- return state.catOrder?list.sort((a,b)=>catRank(zc,a)-catRank(zc,b)):list;
+ return state.catOrder||state.zoneOrder?.[zc]?list.sort((a,b)=>catRank(zc,a)-catRank(zc,b)):list;
 }
 const zonesOfCat=c=>ZONE_ORDER.filter(z=>catsForZone(z).includes(c)||ambItems().some(i=>i.category===c&&zoneCode(i.vehicle)===z));
 function catsBase(zc){
@@ -657,12 +657,14 @@ function insertCat(list,c){if(!list.includes(c))list.splice(Math.max(0,list.inde
 let catView='all';
 function renderCats(){
  renderMagCats();
- $('#catView').innerHTML=[['all','Toutes'],['amb','Ambulance'],['vsl','VSL / Taxi']].map(([k,l])=>`<button type="button" class="chip${catView===k?' active':''}" data-cv2="${k}">${l}</button>`).join('');
+ $('#catView').innerHTML=[['all','Toutes'],...zonesList().map(z=>[z.c,z.n]),['vsl','VSL / Taxi']].map(([k,l])=>`<button type="button" class="chip${catView===k?' active':''}" data-cv2="${k}">${l}</button>`).join('');
  $('#catView').querySelectorAll('[data-cv2]').forEach(b=>b.onclick=()=>{catView=b.dataset.cv2;renderCats()});
- const shown=[...orderedCats(),'Autres'].filter(c=>catView==='all'||c==='Autres'||(catView==='amb'?state.categories:state.vslGroups).includes(c)),movable=shown.filter(c=>c!=='Autres');
+ const isZone=catView!=='all'&&catView!=='vsl';
+ const movable=catView==='vsl'?state.vslGroups.filter(c=>c!=='Autres'):isZone?orderedCats().filter(c=>state.categories.includes(c)&&zonesOfCat(c).includes(catView)).sort((x,y)=>catRank(catView,x)-catRank(catView,y)):orderedCats();
+ const shown=[...movable,'Autres'];
  $('#catList').innerHTML=shown.map(c=>{const a=state.categories.includes(c),v=state.vslGroups.includes(c),k=movable.indexOf(c),head=`${esc(c)} <small>(${catCount(c,'amb')} amb. · ${catCount(c,'vsl')} VSL)</small>`;
   if(c==='Autres')return `<div class="cat-row2"><div class="cat-name">${head}</div></div>`;
-  return `<div class="cat-row2"><div class="cat-head"><div class="cat-name">${head}</div><button type="button" class="small-btn" data-mv="-1" data-c="${esc(c)}" aria-label="Monter"${k?'':' disabled'}>▲</button><button type="button" class="small-btn" data-mv="1" data-c="${esc(c)}" aria-label="Descendre"${k<movable.length-1?'':' disabled'}>▼</button></div>
+  return `<div class="cat-row2"><div class="cat-head"><div class="cat-name">${head}</div>${catView==='all'?'':`<button type="button" class="small-btn" data-mv="-1" data-c="${esc(c)}" aria-label="Monter"${k?'':' disabled'}>▲</button><button type="button" class="small-btn" data-mv="1" data-c="${esc(c)}" aria-label="Descendre"${k<movable.length-1?'':' disabled'}>▼</button>`}</div>
   <div class="cat-actions">${zonesList().map(z=>`<button type="button" class="chip zchip${a&&zonesOfCat(c).includes(z.c)?' active':''}" data-catz="${esc(z.c)}" data-c="${esc(c)}">${esc(z.n)}</button>`).join('')}<button type="button" class="chip zchip" data-newzone="${esc(c)}">+ Zone</button></div>
   <div class="cat-actions"><button type="button" class="chip${a?' active':''}" data-togcat="amb" data-c="${esc(c)}">Ambulance</button><button type="button" class="chip${v?' active':''}" data-togcat="vsl" data-c="${esc(c)}">VSL / Taxi</button></div>
   <div class="cat-actions"><button type="button" class="small-btn" data-rencat="${esc(c)}">Renommer</button><button type="button" class="small-btn danger-outline" data-delcat="${esc(c)}">Supprimer</button></div></div>`}).join('');
@@ -688,7 +690,7 @@ function renderCats(){
  $$('[data-rencat]').forEach(b=>b.onclick=()=>{const c=b.dataset.rencat,v=(prompt('Nouveau nom de la catégorie :',c)||'').trim();if(!v||v===c)return;
   if(allCatNames().some(x=>x!==c&&norm(x)===norm(v))){toast('Cette catégorie existe déjà.');return}
   [state.categories,state.vslGroups].forEach(l=>{const k=l.indexOf(c);if(k>=0)l[k]=v});
-  state.items.forEach(i=>{if(i.category===c)i.category=v});if(state.catZones?.[c]){state.catZones[v]=state.catZones[c];delete state.catZones[c]}if(state.catOrder)state.catOrder=state.catOrder.map(x=>x===c?v:x);save();renderCats();toast('Catégorie renommée')});
+  state.items.forEach(i=>{if(i.category===c)i.category=v});if(state.catZones?.[c]){state.catZones[v]=state.catZones[c];delete state.catZones[c]}if(state.catOrder)state.catOrder=state.catOrder.map(x=>x===c?v:x);for(const z in state.zoneOrder||{})state.zoneOrder[z]=state.zoneOrder[z].map(x=>x===c?v:x);save();renderCats();toast('Catégorie renommée')});
  $$('[data-delcat]').forEach(b=>b.onclick=()=>{const c=b.dataset.delcat,k=catCount(c,'amb')+catCount(c,'vsl');
   if(!confirm(k?`Supprimer « ${c} » ? Les ${k} ligne(s) de matériel seront déplacées dans « Autres ».`:`Supprimer la catégorie « ${c} » ?`))return;
   state.items.forEach(i=>{if(i.category===c)i.category='Autres'});state.categories=state.categories.filter(x=>x!==c);state.vslGroups=state.vslGroups.filter(x=>x!==c);delete state.catZones?.[c];save();renderCats();toast('Catégorie supprimée')});
@@ -810,7 +812,7 @@ $('#vehicleFilter').onchange=()=>{updateZoneFilter();renderInventory()};$('#zone
 $$('.tab').forEach(b=>b.onclick=()=>activateTab(b.dataset.tab));
 $('#clearHistoryBtn').onclick=()=>{if(confirm('Effacer tout l’historique des transferts ? Les transferts déjà effectués ne seront pas annulés.')){state.history=[];save();toast('Historique effacé')}};
 $('#exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify({...state,backupCreatedAt:nowISO(),formatVersion:2},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='sauvegarde-inventaire-ambulance-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(url);toast('Sauvegarde téléchargée')};
-$('#importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.items)||!Array.isArray(d.history))throw new Error('format');if(confirm('Remplacer les données actuelles par cette sauvegarde ?')){state={items:d.items,zones:d.zones||seed.zones,history:d.history,zoneDefs:d.zoneDefs,catZones:d.catZones,catOrder:d.catOrder,categories:d.categories||null,magPlaces:Array.isArray(d.magPlaces)?d.magPlaces:null,magasin:Array.isArray(d.magasin)?d.magasin:null,vslInfo:Array.isArray(d.vslInfo)?d.vslInfo:null,vslGroups:Array.isArray(d.vslGroups)?d.vslGroups:null,vslSeeded:!!d.vslSeeded,ambInfo:Array.isArray(d.ambInfo)?d.ambInfo:null,shopping:Array.isArray(d.shopping)?d.shopping:null,settings:d.settings&&typeof d.settings==='object'?d.settings:null,vehChecks:d.vehChecks&&typeof d.vehChecks==='object'?d.vehChecks:null,verifyStart:d.verifyStart||null,verifyV2:!!d.verifyV2,verifyV3:!!d.verifyV3,noteV:!!d.noteV,catV2:!!d.catV2};dropZone('A3 - SS/C');fixNames();ensureCats();save();initFilters();toast('Sauvegarde restaurée')}}catch(err){toast('Fichier de sauvegarde invalide.')}e.target.value=''};
+$('#importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.items)||!Array.isArray(d.history))throw new Error('format');if(confirm('Remplacer les données actuelles par cette sauvegarde ?')){state={items:d.items,zones:d.zones||seed.zones,history:d.history,zoneDefs:d.zoneDefs,catZones:d.catZones,catOrder:d.catOrder,zoneOrder:d.zoneOrder,categories:d.categories||null,magPlaces:Array.isArray(d.magPlaces)?d.magPlaces:null,magasin:Array.isArray(d.magasin)?d.magasin:null,vslInfo:Array.isArray(d.vslInfo)?d.vslInfo:null,vslGroups:Array.isArray(d.vslGroups)?d.vslGroups:null,vslSeeded:!!d.vslSeeded,ambInfo:Array.isArray(d.ambInfo)?d.ambInfo:null,shopping:Array.isArray(d.shopping)?d.shopping:null,settings:d.settings&&typeof d.settings==='object'?d.settings:null,vehChecks:d.vehChecks&&typeof d.vehChecks==='object'?d.vehChecks:null,verifyStart:d.verifyStart||null,verifyV2:!!d.verifyV2,verifyV3:!!d.verifyV3,noteV:!!d.noteV,catV2:!!d.catV2};dropZone('A3 - SS/C');fixNames();ensureCats();save();initFilters();toast('Sauvegarde restaurée')}}catch(err){toast('Fichier de sauvegarde invalide.')}e.target.value=''};
 $('#resetBtn').onclick=()=>{if(confirm('Réinitialiser l’application avec les données du fichier Excel ? Toutes les modifications et l’historique seront perdus.')){state={items:seed.items.map(x=>({...x})),zones:[...seed.zones],history:[]};ensureCats();save();initFilters();toast('Inventaire initial restauré')}};
 $('#itemFamily').innerHTML='<option value="">Aucune</option>'+FAMILY.map(f=>`<option value="${f.kind}">${esc(f.name)}</option>`).join('');$('#itemZone').onchange=()=>{const cur=$('#itemCategory').value;fillCategorySelect(catsForZone($('#itemZone').value||'C').includes(cur)?cur:'','amb')};$('#itemFamily').onchange=$('#itemVariant').oninput=syncVariantUI;$('#itemName').oninput=()=>{nameTouched=true};
 $('#cancelItemBtn').onclick=$('#closeItemBtn').onclick=()=>$('#itemDialog').close();
@@ -836,3 +838,23 @@ $('#itemDialog').addEventListener('close',()=>{if(!$('#editId').value){$('#itemF
 
 $('#closeTransferBtn').onclick=()=>$('#transferDialog').close();$('#cancelTransferBtn').onclick=()=>$('#transferDialog').close();
 setTimeout(checkReminder,2500);setTimeout(checkVerify,3000);
+
+/* glissements : catégorie (réglages) vers la droite = flèches ▲ ▼ ; famille vers la gauche = validation */
+let swipeStart=null,mvOpen=null;
+document.addEventListener('pointerdown',e=>{swipeStart={x:e.clientX,y:e.clientY,el:e.target}});
+document.addEventListener('pointercancel',()=>{swipeStart=null});
+document.addEventListener('pointerup',e=>{
+ const s=swipeStart;swipeStart=null;if(!s)return;
+ const dx=e.clientX-s.x;if(Math.abs(dx)<60||Math.abs(dx)<2*Math.abs(e.clientY-s.y))return;
+ const row=s.el.closest('#catList .cat-row2'),head=s.el.closest('summary,.vsl-cat'),chk=head&&head.querySelector('.chk');
+ if(!(row&&row.querySelector('[data-mv]'))&&!(chk&&dx<0))return;
+ const stop=ev=>{ev.stopPropagation();ev.preventDefault()};
+ window.addEventListener('click',stop,{capture:true,once:true});
+ setTimeout(()=>{window.removeEventListener('click',stop,true);
+  if(chk){chk.click();return}
+  $$('#catList .show-mv').forEach(r=>{if(r!==row)r.classList.remove('show-mv')});
+  mvOpen=row.classList.toggle('show-mv',dx>0)?row.querySelector('[data-mv]').dataset.c:null;
+ },30);
+});
+/* les flèches restent ouvertes après un déplacement */
+new MutationObserver(()=>{if(mvOpen)$$('#catList [data-mv]').forEach(b=>{if(b.dataset.c===mvOpen)b.closest('.cat-row2').classList.add('show-mv')})}).observe($('#catList'),{childList:true});

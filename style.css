@@ -285,3 +285,10 @@ details.more[open]>summary{margin-bottom:8px}
 .cat-head{display:flex;align-items:center;gap:6px}
 .cat-head .cat-name{flex:1}
 #catList button:disabled{opacity:.3}
+/* glissements */
+summary:has(.chk),.vsl-cat:has(.chk),#catList .cat-row2{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.sum-right .chk{display:none}
+summary:has(.chk.ok),.vsl-cat:has(.chk.ok){background:rgba(46,190,120,.16);box-shadow:inset 4px 0 0 var(--green,#1f9d55)}
+summary:has(.chk.ok) > span:first-child::after,.vsl-cat:has(.chk.ok) > span:first-child::after{content:' ✓';color:var(--green,#1f9d55);font-weight:800}
+#catList [data-mv]{display:none}
+#catList .show-mv [data-mv]{display:inline-block}
