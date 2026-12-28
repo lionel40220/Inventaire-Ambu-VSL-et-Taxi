@@ -292,3 +292,24 @@ summary:has(.chk.ok),.vsl-cat:has(.chk.ok){background:rgba(46,190,120,.16);box-s
 summary:has(.chk.ok) > span:first-child::after,.vsl-cat:has(.chk.ok) > span:first-child::after{content:' ✓';color:var(--green,#1f9d55);font-weight:800}
 #catList [data-mv]{display:none}
 #catList .show-mv [data-mv]{display:inline-block}
+
+/* ✓ visible pendant le glissement puis une fois validé */
+.sum-right .chk.ok,.peek .sum-right .chk{display:inline-block;pointer-events:none}
+.peek .sum-right .chk.ko{font-size:0;border-color:var(--accent);background:var(--accent);color:#06241a}
+.peek .sum-right .chk.ko::after{content:'✓';font-size:1rem}
+.peek-tr{box-shadow:inset 6px 0 0 var(--amber)!important}
+.peek-tr > span:first-child::before{content:'⇄ ';color:var(--amber)}
+#catList [data-mv]{display:none!important}
+#catList .cat-row2.dragging{outline:2px solid var(--accent);background:rgba(46,190,120,.16);border-radius:10px}
+#famTransfer{width:min(92vw,420px);max-height:80vh;border:1px solid var(--line);border-radius:14px;background:var(--card,#132030);color:inherit;padding:14px}
+#famTransfer button{width:100%;margin-top:8px;text-align:left}
+
+#inventoryList .dragging{outline:2px solid var(--accent);background:rgba(46,190,120,.2);-webkit-touch-callout:none}
+/* appui long et glissements : pas de menu ni de sélection du téléphone */
+#inventoryList summary,#inventoryList .vsl-cat{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:pan-y}
+
+/* appui long : les catégories tremblent, celle tenue suit le doigt */
+@keyframes jiggle{0%,100%{transform:rotate(-.7deg)}50%{transform:rotate(.7deg)}}
+#inventoryList.jiggle summary:has([data-cg]),#inventoryList.jiggle .vsl-cat:has([data-cg]){animation:jiggle .22s ease-in-out infinite}
+#inventoryList.jiggle .dragging,#inventoryList.jiggle .dragging summary{animation:none}
+#inventoryList .dragging{position:relative;z-index:30;box-shadow:0 8px 20px rgba(0,0,0,.45)}

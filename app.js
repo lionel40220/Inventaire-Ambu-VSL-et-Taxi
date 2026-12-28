@@ -315,9 +315,10 @@ const verifyLineOld=(kind,v)=>{const x=verifyInfo(kind,v);return `<div>Vérifica
 const chkBtn=(kind,v,g)=>{const ok=!!chkMap(kind,v)[g];return `<button type="button" class="chk ${ok?'ok':'ko'}" data-chk="1" data-ck="${kind}" data-cv="${esc(v)}" data-cg="${esc(g)}" aria-label="${ok?'Famille vérifiée':'Famille non vérifiée'}">${ok?'✓':'✕'}</button>`};
 function toggleCheck(kind,v,g){
  const k=kind+':'+v;state.vehChecks[k]=state.vehChecks[k]||{};
+ if(vehRec(kind,v).done&&state.vehChecks[k][g]){toast('Véhicule entièrement vérifié : annulation impossible');return}
  if(state.vehChecks[k][g])delete state.vehChecks[k][g];else state.vehChecks[k][g]=nowISO();
  const groups=vehGroups(kind,v);
- if(groups.length&&groups.every(x=>state.vehChecks[k][x])){const r=vehRec(kind,v);r.verifiedAt=nowISO();r.nagAt=null;r.delay=null;r.dueBase=ymd(new Date(Date.now()+verifyDays()*864e5));state.vehChecks[k]={};toast(`${v} entièrement vérifié : date mise à jour`)}
+ if(groups.length&&groups.every(x=>state.vehChecks[k][x])){const r=vehRec(kind,v);r.verifiedAt=nowISO();r.nagAt=null;r.delay=null;r.dueBase=ymd(new Date(Date.now()+verifyDays()*864e5));r.done=true;toast(`${v} entièrement vérifié : date mise à jour`)}
  save();
 }
 const addBtn=(veh,zone,cat)=>`<button type="button" class="add-cat" data-addcat="1" data-av="${esc(veh||'')}" data-az="${esc(zone||'')}" data-ac="${esc(cat||'')}" aria-label="Ajouter du matériel dans ${esc(cat||'')}">＋</button>`;
@@ -558,7 +559,9 @@ function syncZones(){
  ZONE_LABELS.splice(0,ZONE_LABELS.length,...all.map(z=>[z.c,z.c+' · '+z.n]));
  zonesList().forEach(z=>ZONE_NAMES[z.c]=z.n+' ('+z.c+')');
 }
-function render(){syncZones();const a=document.querySelector('.panel.active')?.id||'inventory';({inventory:renderInventory,alerts:renderAlerts,magasin:renderMagasin,history:renderHistory}[a]||renderInventory)()}
+function render(){syncZones();
+ for(const k in state.vehChecks||{}){const [kind,...x]=k.split(':'),v=x.join(':'),r=vehRec(kind,v);if(r.done&&verifyInfo(kind,v).due){state.vehChecks[k]={};r.done=false}}
+ const a=document.querySelector('.panel.active')?.id||'inventory';({inventory:renderInventory,alerts:renderAlerts,magasin:renderMagasin,history:renderHistory}[a]||renderInventory)()}
 function famItems(ids){const set=new Set(ids.split(','));return state.items.filter(i=>set.has(i.id))}
 let feItems=[],ftItems=[];
 function openFamEdit(ids){
@@ -839,22 +842,56 @@ $('#itemDialog').addEventListener('close',()=>{if(!$('#editId').value){$('#itemF
 $('#closeTransferBtn').onclick=()=>$('#transferDialog').close();$('#cancelTransferBtn').onclick=()=>$('#transferDialog').close();
 setTimeout(checkReminder,2500);setTimeout(checkVerify,3000);
 
-/* glissements : catégorie (réglages) vers la droite = flèches ▲ ▼ ; famille vers la gauche = validation */
-let swipeStart=null,mvOpen=null;
-document.addEventListener('pointerdown',e=>{swipeStart={x:e.clientX,y:e.clientY,el:e.target}});
-document.addEventListener('pointercancel',()=>{swipeStart=null});
+/* famille : glisser à gauche = valider / annuler, à droite = transférer ; réglages : appui long pour déplacer une catégorie */
+let sw=null;
+const clearSw=()=>{if(sw){sw.head.classList.remove('peek','peek-tr');sw=null}};
+const noClick=()=>{const f=e=>{e.stopPropagation();e.preventDefault()};window.addEventListener('click',f,{capture:true,once:true});setTimeout(()=>window.removeEventListener('click',f,true),60)};
+document.addEventListener('pointerdown',e=>{const head=e.target.closest('summary,.vsl-cat'),chk=head&&head.querySelector('.chk');sw=chk?{x:e.clientX,y:e.clientY,head,chk}:null});
+document.addEventListener('pointermove',e=>{if(!sw)return;const dx=e.clientX-sw.x,h=Math.abs(dx)>2*Math.abs(e.clientY-sw.y);sw.head.classList.toggle('peek',h&&dx<-25);sw.head.classList.toggle('peek-tr',h&&dx>25)});
+document.addEventListener('pointercancel',clearSw);
 document.addEventListener('pointerup',e=>{
- const s=swipeStart;swipeStart=null;if(!s)return;
- const dx=e.clientX-s.x;if(Math.abs(dx)<60||Math.abs(dx)<2*Math.abs(e.clientY-s.y))return;
- const row=s.el.closest('#catList .cat-row2'),head=s.el.closest('summary,.vsl-cat'),chk=head&&head.querySelector('.chk');
- if(!(row&&row.querySelector('[data-mv]'))&&!(chk&&dx<0))return;
- const stop=ev=>{ev.stopPropagation();ev.preventDefault()};
- window.addEventListener('click',stop,{capture:true,once:true});
- setTimeout(()=>{window.removeEventListener('click',stop,true);
-  if(chk){chk.click();return}
-  $$('#catList .show-mv').forEach(r=>{if(r!==row)r.classList.remove('show-mv')});
-  mvOpen=row.classList.toggle('show-mv',dx>0)?row.querySelector('[data-mv]').dataset.c:null;
- },30);
+ if(!sw)return;const {x,y,head,chk}=sw,dx=e.clientX-x;clearSw();
+ if(Math.abs(dx)<60||Math.abs(dx)<2*Math.abs(e.clientY-y))return;
+ noClick();setTimeout(()=>{window.addEventListener('click',()=>{},{once:true});if(dx<0)chk.onclick({preventDefault(){},stopPropagation(){}});else transferFamily(chk)},0);
 });
-/* les flèches restent ouvertes après un déplacement */
-new MutationObserver(()=>{if(mvOpen)$$('#catList [data-mv]').forEach(b=>{if(b.dataset.c===mvOpen)b.closest('.cat-row2').classList.add('show-mv')})}).observe($('#catList'),{childList:true});
+function transferFamily(chk){
+ const kind=chk.dataset.ck||invMode,v=chk.dataset.cv||$('#vehicleFilter').value,gs=chk.dataset.cg?[chk.dataset.cg]:JSON.parse(chk.dataset.locchk);
+ const list=(kind==='vsl'?vslItems().filter(i=>i.vehicle===v&&gs.includes(i.category)):ambItems().filter(i=>i.vehicle.startsWith(v+' - ')&&gs.includes(zoneCode(i.vehicle)+'|'+i.category))).filter(i=>Number(i.actual)>=1);
+ if(!list.length){toast('Aucune quantité disponible à transférer.');return}
+ const d=$('#statusDialog');
+ let box=$('#famTransfer');if(box)box.remove();
+ document.body.insertAdjacentHTML('beforeend',`<dialog id="famTransfer"><h3>Transférer · ${esc(gs.map(g=>g.split('|').pop()).join(', '))}</h3>${list.map(i=>`<button type="button" class="secondary" data-ft="${esc(i.id)}">${esc(i.name)} <small>(${Number(i.actual)})</small></button>`).join('')}<button type="button" class="small-btn" data-ftx="1">Fermer</button></dialog>`);
+ box=$('#famTransfer');box.showModal();
+ box.querySelector('[data-ftx]').onclick=()=>box.remove();
+ box.querySelectorAll('[data-ft]').forEach(b=>b.onclick=()=>{box.remove();openTransfer(b.dataset.ft)});
+}
+/* véhicule choisi : appui long sur une famille puis glisser pour changer l'ordre */
+let press=null,drag=null,grab=0;
+const headOf=el=>el.matches('.vsl-cat')?el:el.querySelector(':scope > summary');
+const cgOf=el=>headOf(el)?.querySelector('[data-cg]')?.dataset.cg;
+const peers=el=>{const z=cgOf(el).includes('|')?cgOf(el).split('|')[0]+'|':'';return [...el.parentNode.children].filter(x=>{const g=cgOf(x);return g&&(z?g.startsWith(z):!g.includes('|'))})};
+document.addEventListener('touchstart',e=>{
+ const head=e.target.closest('#inventoryList summary,#inventoryList .vsl-cat');
+ if(!head||e.target.closest('button')||($('#vehicleFilter').value||'Tous')==='Tous'||!head.querySelector('[data-cg]'))return;
+ const el=head.matches('.vsl-cat')?head:head.parentNode;
+ press={y:e.touches[0].clientY,t:setTimeout(()=>{drag=el;grab=press.y-el.getBoundingClientRect().top;el.classList.add('dragging');$('#inventoryList').classList.add('jiggle');navigator.vibrate?.(30)},450)};
+},{passive:true});
+document.addEventListener('touchmove',e=>{
+ const y=e.touches[0].clientY;
+ if(!drag){if(press&&Math.abs(y-press.y)>18)clearTimeout(press.t);return}
+ e.preventDefault();
+ const l=peers(drag).filter(x=>x!==drag),next=l.find(r=>y<headOf(r).getBoundingClientRect().top+headOf(r).offsetHeight/2);
+ if(next)drag.parentNode.insertBefore(drag,next);else if(l.length)l[l.length-1].after(drag);
+ drag.style.transform='';drag.style.transform=`translateY(${y-grab-drag.getBoundingClientRect().top}px) scale(1.03)`;
+ if(y<90)scrollBy(0,-14);else if(y>innerHeight-90)scrollBy(0,14);
+},{passive:false});
+const endDrag=()=>{
+ clearTimeout(press?.t);press=null;if(!drag)return;
+ const g=cgOf(drag),z=g.includes('|')?g.split('|')[0]:'',seen=peers(drag).map(x=>cgOf(x).split('|').pop()).filter(c=>c!=='Autres');drag.classList.remove('dragging');drag.style.transform='';drag=null;$('#inventoryList').classList.remove('jiggle');noClick();
+ const full=z?orderedCats().filter(c=>seen.includes(c)||catsForZone(z).includes(c)).sort((a,b)=>catRank(z,a)-catRank(z,b)):state.vslGroups.filter(c=>c!=='Autres');
+ let k=0;const next=full.map(c=>seen.includes(c)?seen[k++]:c);
+ if(z)(state.zoneOrder||(state.zoneOrder={}))[z]=next;else state.vslGroups=[...next,...state.vslGroups.filter(c=>!next.includes(c))];
+ save();toast('Ordre modifié');
+};
+document.addEventListener('touchend',endDrag);document.addEventListener('touchcancel',endDrag);
+document.addEventListener('contextmenu',e=>{if(e.target.closest('#inventoryList summary,#inventoryList .vsl-cat'))e.preventDefault()});
