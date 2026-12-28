@@ -276,3 +276,7 @@ details.more[open]>summary{margin-bottom:8px}
 
 .zone-row{display:flex;gap:6px;margin-bottom:6px}
 .zone-row input{flex:1;min-width:0;margin:0}
+
+.cat-actions{flex-wrap:wrap}
+.chip.zchip{color:var(--green,#1f9d55);border-color:var(--green,#1f9d55);background:transparent}
+.chip.zchip.active{background:var(--green,#1f9d55);color:#06140d}
