@@ -313,3 +313,12 @@ summary:has(.chk.ok) > span:first-child::after,.vsl-cat:has(.chk.ok) > span:firs
 #inventoryList.jiggle summary:has([data-cg]),#inventoryList.jiggle .vsl-cat:has([data-cg]){animation:jiggle .22s ease-in-out infinite}
 #inventoryList.jiggle .dragging,#inventoryList.jiggle .dragging summary{animation:none}
 #inventoryList .dragging{position:relative;z-index:30;box-shadow:0 8px 20px rgba(0,0,0,.45)}
+
+/* plus de case ✓ à côté du + : le ✓ reste à côté du nom */
+.sum-right .chk,.sum-right .chk.ok,.peek .sum-right .chk{display:none}
+.peek,.peek-tr{box-shadow:inset 0 0 0 2px var(--green,#1f9d55)!important}
+.peek-tr > span:first-child::before{content:none}
+#catList .foldable .cat-name{cursor:pointer;min-height:32px}
+#catList .foldable .cat-name::before{content:'▾ ';color:var(--accent)}
+#catList .folded .cat-name::before{content:'▸ '}
+#catList .folded .cat-actions{display:none}

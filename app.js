@@ -852,19 +852,8 @@ document.addEventListener('pointercancel',clearSw);
 document.addEventListener('pointerup',e=>{
  if(!sw)return;const {x,y,head,chk}=sw,dx=e.clientX-x;clearSw();
  if(Math.abs(dx)<60||Math.abs(dx)<2*Math.abs(e.clientY-y))return;
- noClick();setTimeout(()=>{window.addEventListener('click',()=>{},{once:true});if(dx<0)chk.onclick({preventDefault(){},stopPropagation(){}});else transferFamily(chk)},0);
+ noClick();setTimeout(()=>{window.addEventListener('click',()=>{},{once:true});chk.onclick({preventDefault(){},stopPropagation(){}})},0);
 });
-function transferFamily(chk){
- const kind=chk.dataset.ck||invMode,v=chk.dataset.cv||$('#vehicleFilter').value,gs=chk.dataset.cg?[chk.dataset.cg]:JSON.parse(chk.dataset.locchk);
- const list=(kind==='vsl'?vslItems().filter(i=>i.vehicle===v&&gs.includes(i.category)):ambItems().filter(i=>i.vehicle.startsWith(v+' - ')&&gs.includes(zoneCode(i.vehicle)+'|'+i.category))).filter(i=>Number(i.actual)>=1);
- if(!list.length){toast('Aucune quantité disponible à transférer.');return}
- const d=$('#statusDialog');
- let box=$('#famTransfer');if(box)box.remove();
- document.body.insertAdjacentHTML('beforeend',`<dialog id="famTransfer"><h3>Transférer · ${esc(gs.map(g=>g.split('|').pop()).join(', '))}</h3>${list.map(i=>`<button type="button" class="secondary" data-ft="${esc(i.id)}">${esc(i.name)} <small>(${Number(i.actual)})</small></button>`).join('')}<button type="button" class="small-btn" data-ftx="1">Fermer</button></dialog>`);
- box=$('#famTransfer');box.showModal();
- box.querySelector('[data-ftx]').onclick=()=>box.remove();
- box.querySelectorAll('[data-ft]').forEach(b=>b.onclick=()=>{box.remove();openTransfer(b.dataset.ft)});
-}
 /* véhicule choisi : appui long sur une famille puis glisser pour changer l'ordre */
 let press=null,drag=null,grab=0;
 const headOf=el=>el.matches('.vsl-cat')?el:el.querySelector(':scope > summary');
@@ -895,3 +884,9 @@ const endDrag=()=>{
 };
 document.addEventListener('touchend',endDrag);document.addEventListener('touchcancel',endDrag);
 document.addEventListener('contextmenu',e=>{if(e.target.closest('#inventoryList summary,#inventoryList .vsl-cat'))e.preventDefault()});
+
+/* réglages : toucher le nom d'une catégorie réduit ou déploie ses boutons */
+const foldedCats=new Set();
+const applyFold=()=>$$('#catList .cat-row2').forEach(r=>{const c=r.querySelector('[data-delcat]')?.dataset.delcat;if(c){r.classList.add('foldable');r.classList.toggle('folded',foldedCats.has(c))}});
+$('#catList').addEventListener('click',e=>{const n=e.target.closest('.cat-name'),c=n?.closest('.cat-row2').querySelector('[data-delcat]')?.dataset.delcat;if(!c)return;foldedCats.has(c)?foldedCats.delete(c):foldedCats.add(c);applyFold()});
+new MutationObserver(applyFold).observe($('#catList'),{childList:true});
