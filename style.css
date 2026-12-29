@@ -322,3 +322,6 @@ summary:has(.chk.ok) > span:first-child::after,.vsl-cat:has(.chk.ok) > span:firs
 #catList .foldable .cat-name::before{content:'▾ ';color:var(--accent)}
 #catList .folded .cat-name::before{content:'▸ '}
 #catList .folded .cat-actions{display:none}
+
+#inventoryList.jiggle summary:has([data-locchk]){animation:jiggle .22s ease-in-out infinite}
+#inventoryList.jiggle .dragging summary{animation:none}
