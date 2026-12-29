@@ -1,5 +1,5 @@
-const CACHE='inventaire-ambulance-v66';
-const FILES=['./','./index.html','./style.css?v=47','./app.js?v=47','./inventory-seed.json','./manifest.webmanifest'];
+const CACHE='inventaire-ambulance-v67';
+const FILES=['./','./index.html','./style.css?v=48','./app.js?v=48','./inventory-seed.json','./manifest.webmanifest'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 // Réseau d'abord (fichiers toujours à jour), cache en secours hors connexion

@@ -218,6 +218,24 @@ function buildGroupBar(){
  bar.innerHTML=($('#vehicleFilter').value||'Tous')==='Tous'?'':[['fam','Par famille'],['loc','Par emplacement']].map(([k,l])=>`<button type="button" class="chip${groupBy===k?' active':''}" data-gb="${k}">${l}</button>`).join('');
  bar.querySelectorAll('[data-gb]').forEach(b=>b.onclick=()=>{groupBy=b.dataset.gb;renderInventory()});
 }
+/* validation par emplacement : une famille n'est validée que lorsque tous ses emplacements le sont */
+function locList(kind,v){
+ const vsl=kind==='vsl',items=vsl?vslItems().filter(i=>i.vehicle===v):ambItems().filter(i=>i.vehicle.startsWith(v+' - ')),m=new Map();
+ for(const e of makeEntities(items)){const z=vsl?'':zoneCode(e.vehicle),loc=[...new Set(e.items.map(i=>i.location).filter(Boolean))].join(' / ')||'Sans emplacement',key='@'+z+'|'+loc;
+  (m.get(key)||m.set(key,{key,groups:new Set()}).get(key)).groups.add(vsl?e.category:z+'|'+e.category)}
+ return [...m.values()];
+}
+const locOk=(m,l)=>!!m[l.key]||[...l.groups].every(g=>m[g]);
+function toggleLoc(kind,v,key){
+ const all=locList(kind,v),t=all.find(l=>l.key===key),m=chkMap(kind,v);if(!t)return;
+ const k=kind+':'+v,on=!locOk(m,t),keep=all.filter(l=>l!==t&&locOk(m,l));
+ const c=(state.vehChecks||(state.vehChecks={}))[k]||(state.vehChecks[k]={});
+ keep.forEach(l=>c[l.key]=1);
+ if(!on){delete c[t.key];t.groups.forEach(g=>delete c[g]);save();return}
+ c[t.key]=1;
+ const todo=[...new Set(all.flatMap(l=>[...l.groups]))].filter(g=>!c[g]&&all.filter(l=>l.groups.has(g)).every(l=>locOk(c,l)));
+ if(todo.length)todo.forEach(g=>toggleCheck(kind,v,g));else save();
+}
 function renderByLoc(){
  const vsl=invMode==='vsl',veh=$('#vehicleFilter').value,zone=$('#zoneFilter').value||'Toutes',q=$('#searchInput').value.trim().toLocaleLowerCase('fr');
  const items=(vsl?vslItems().filter(i=>i.vehicle===veh):ambItems().filter(i=>i.vehicle.startsWith(veh+' - ')&&(zone==='Toutes'||zoneCode(i.vehicle)===zone))).filter(i=>!q||(i.name+' '+i.category+' '+(i.location||'')).toLocaleLowerCase('fr').includes(q));
@@ -227,16 +245,14 @@ function renderByLoc(){
   const key='LOC||'+veh+'||'+z+'||'+loc,cats=new Map(),one=loc==='Sans emplacement'||loc.includes(' / ')?'':loc;
   l.forEach(e=>(cats.get(e.category)||cats.set(e.category,[]).get(e.category)).push(e));
   const body=[...cats].map(([c,es])=>`<div class="vsl-cat"><span>${esc(c)}</span></div>${es.map(entityCard).join('')}`).join('');
-  const gs=[...cats.keys()].map(c=>vsl?c:z+'|'+c),ok=gs.every(g=>chkMap(invMode,veh)[g]);
-  const chk=`<button type="button" class="chk ${ok?'ok':'ko'}" data-locchk="${esc(JSON.stringify(gs))}" aria-label="${ok?'Emplacement vérifié':'Emplacement non vérifié'}">${ok?'✓':'✕'}</button>`;
+  const gs=[...cats.keys()].map(c=>vsl?c:z+'|'+c),lk='@'+z+'|'+loc,ok=locOk(chkMap(invMode,veh),{key:lk,groups:new Set(gs)});
+  const chk=`<button type="button" class="chk ${ok?'ok':'ko'}" data-locchk="${esc(lk)}" aria-label="${ok?'Emplacement vérifié':'Emplacement non vérifié'}">${ok?'✓':'✕'}</button>`;
   const add=addBtn(veh,z,[...cats.keys()][0]).replace('data-addcat','data-al="'+esc(one)+'" data-addcat');
   return `<details class="cat-group" data-key="${esc(key)}"${q||openCats.get(key)?' open':''}><summary><span>${esc(loc)}</span><span class="sum-right"><span>${l.length}</span>${chk}${add}</span></summary>${body}</details>`};
  const html=[...zones].sort((a,b)=>ZONE_ORDER.indexOf(a[0])-ZONE_ORDER.indexOf(b[0])).map(([z,m])=>(vsl?'':`<div class="group-title zone-title"><span>${esc(ZONE_NAMES[z]||z)}</span><span>${[...m.values()].reduce((n,x)=>n+x.length,0)} matériel(s)</span></div>`)+[...m].sort((a,b)=>{const o=state.locOrder?.[invMode+'|'+z]||[],r=x=>{const i=o.indexOf(x);return i<0?999:i};return r(a[0])-r(b[0])||_coll.compare(a[0],b[0])}).map(([loc,l])=>block(z,loc,l)).join('')).join('');
  $('#inventoryList').innerHTML=(vsl?vehInfoHtml(vslInfoOf(veh),'vsl'):ambInfoBlock(veh))+(html||'<div class="empty">Aucun matériel.</div>');
  bindAddCat($('#inventoryList'));
- $$('[data-locchk]').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();
-  const gs=JSON.parse(b.dataset.locchk),m=chkMap(invMode,veh),todo=gs.filter(g=>!m[g]);
-  (todo.length?todo:gs).forEach(g=>toggleCheck(invMode,veh,g))});
+ $$('[data-locchk]').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();toggleLoc(invMode,veh,b.dataset.locchk)});
  bindVehInfo();$('#inventoryList').querySelectorAll('details.cat-group').forEach(d=>d.addEventListener('toggle',()=>openCats.set(d.dataset.key,d.open)));
  bindItemActions($('#inventoryList'));
 }
@@ -316,6 +332,7 @@ const chkBtn=(kind,v,g)=>{const ok=!!chkMap(kind,v)[g];return `<button type="but
 function toggleCheck(kind,v,g){
  const k=kind+':'+v;state.vehChecks[k]=state.vehChecks[k]||{};
  if(vehRec(kind,v).done&&state.vehChecks[k][g]){toast('Véhicule entièrement vérifié : annulation impossible');return}
+ if(state.vehChecks[k][g])for(const l of locList(kind,v))if(l.groups.has(g))delete state.vehChecks[k][l.key];
  if(state.vehChecks[k][g])delete state.vehChecks[k][g];else state.vehChecks[k][g]=nowISO();
  const groups=vehGroups(kind,v);
  if(groups.length&&groups.every(x=>state.vehChecks[k][x])){const r=vehRec(kind,v);r.verifiedAt=nowISO();r.nagAt=null;r.delay=null;r.dueBase=ymd(new Date(Date.now()+verifyDays()*864e5));state.vehChecks[k]={};toast(`${v} entièrement vérifié : date mise à jour`)}
