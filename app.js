@@ -722,10 +722,7 @@ function renderCats(){
   }
   state.newCats=(state.newCats||[]).filter(y=>y!==c||(!state.categories.includes(c)&&!state.vslGroups.includes(c)));
   save();renderCats();toast('Catégorie mise à jour')});
- $('#addZoneBtn2').onclick=()=>{const n=(prompt('Nom de la nouvelle zone :')||'').trim();if(!n)return;
-  if(zs.some(z=>norm(z.n)===norm(n))){toast('Cette zone existe déjà.');return}
-  const base=n.split(/\s+/).map(w=>w[0]).join('').toUpperCase().replace(/[^A-Z0-9]/g,'')||'Z';let code=base,k=2;while(ZONE_ORDER.includes(code))code=base+k++;
-  zs.push({c:code,n});catView=code;syncZones();updateZoneFilter();save();renderCats();toast('Zone ajoutée')};
+ $('#addZoneBtn2').onclick=openZoneDialog;
  $('#delZoneBtn').disabled=!isZone||zs.length<2;
  $('#delZoneBtn').onclick=()=>{const z=zs.find(y=>y.c===catView),nb=ambItems().filter(i=>zoneCode(i.vehicle)===z.c).length;
   if(nb){alert('Impossible : '+nb+' matériel(s) sont encore dans « '+z.n+' ». Déplacez-les d’abord.');return}
@@ -1013,3 +1010,23 @@ document.addEventListener('contextmenu',e=>{if(e.target.closest('#inventoryList 
 /* un VSL / Taxi retiré de sa zone n'est plus proposé à l'ajout ou au transfert */
 ['itemVeh','transferDestVehicle'].forEach(id=>{const el=$('#'+id);new MutationObserver(()=>{const vs=vslNames();[...el.options].forEach(o=>{o.disabled=o.hidden=vs.includes(o.value)&&!zoneAllowed(o.value,'vsl')});
  if(el.selectedOptions[0]?.disabled){const o=[...el.options].find(o=>!o.disabled);if(o){el.value=o.value;el.dispatchEvent(new Event('change'))}}}).observe(el,{childList:true})});
+
+/* nouvelle zone : son nom, puis les ambulances concernées */
+function openZoneDialog(){
+ $('#zoneDialog')?.remove();
+ document.body.insertAdjacentHTML('beforeend',`<dialog id="zoneDialog"><h3>Nouvelle zone</h3><input id="zdName" placeholder="Nom de la zone"><p class="muted">Ambulances concernées :</p><div class="chip-row">${ambulanceNames().map(v=>`<button type="button" class="chip" data-zd="${esc(v)}">${esc(v)}</button>`).join('')}</div><button type="button" class="small-btn" id="zdAll">Toutes</button><div class="zone-tools"><button type="button" class="small-btn" id="zdCancel">Annuler</button><button type="button" class="primary" id="zdOk">Créer</button></div></dialog>`);
+ const d=$('#zoneDialog'),chips=[...d.querySelectorAll('[data-zd]')];
+ chips.forEach(c=>c.onclick=()=>c.classList.toggle('active'));
+ $('#zdAll').onclick=()=>{const on=!chips.every(c=>c.classList.contains('active'));chips.forEach(c=>c.classList.toggle('active',on))};
+ $('#zdCancel').onclick=()=>d.remove();
+ d.addEventListener('cancel',()=>d.remove());
+ $('#zdOk').onclick=()=>{
+  const n=$('#zdName').value.trim(),zs=zonesList(),sel=chips.filter(c=>c.classList.contains('active')).map(c=>c.dataset.zd);
+  if(!n){toast('Donnez un nom à la zone.');return}
+  if([...zs.map(z=>z.n),NOZ,'Magasin','VSL / Taxi'].some(y=>norm(y)===norm(n))){toast('Cette zone existe déjà.');return}
+  if(!sel.length){toast('Choisissez au moins une ambulance.');return}
+  const base=n.split(/\s+/).map(w=>w[0]).join('').toUpperCase().replace(/[^A-Z0-9]/g,'')||'Z';let code=base,k=2;while(ZONE_ORDER.includes(code))code=base+k++;
+  zs.push({c:code,n});const on=state.zoneOn||(state.zoneOn={});sel.forEach(v=>on[v+' - '+code]=true);
+  d.remove();catView=code;syncZones();updateZoneFilter();save();renderCats();toast('Zone ajoutée')};
+ d.showModal();
+}

@@ -354,3 +354,6 @@ summary:has(.chk.ok) > span:first-child::after,.vsl-cat:has(.chk.ok) > span:firs
 #magCatList .cat-row{display:flex;align-items:center;gap:6px}
 #magCatList .cat-row > span{flex:1;min-width:0}
 #magCatList .cat-row button{flex:0 0 auto;margin:0}
+
+#zoneDialog{width:min(92vw,420px);border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--text);padding:16px}
+#zoneDialog input{width:100%;box-sizing:border-box}
