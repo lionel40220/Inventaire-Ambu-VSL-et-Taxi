@@ -677,24 +677,48 @@ function insertCat(list,c){if(!list.includes(c))list.splice(Math.max(0,list.inde
 let catView='all';
 function renderCats(){
  renderMagCats();
- $('#catView').innerHTML=[['all','Toutes'],...zonesList().map(z=>[z.c,z.n]),['vsl','VSL / Taxi']].map(([k,l])=>`<button type="button" class="chip${catView===k?' active':''}" data-cv2="${k}">${l}</button>`).join('');
- $('#catView').querySelectorAll('[data-cv2]').forEach(b=>b.onclick=()=>{catView=b.dataset.cv2;renderCats()});
- const isZone=catView!=='all'&&catView!=='vsl';
- const movable=catView==='vsl'?state.vslGroups.filter(c=>c!=='Autres'):isZone?orderedCats().filter(c=>state.categories.includes(c)&&zonesOfCat(c).includes(catView)).sort((x,y)=>catRank(catView,x)-catRank(catView,y)):orderedCats();
- const shown=[...movable,'Autres'];
- $('#catList').innerHTML=shown.map(c=>{const a=state.categories.includes(c),v=state.vslGroups.includes(c),k=movable.indexOf(c),head=`${esc(c)} <small>(${catCount(c,'amb')} amb. · ${catCount(c,'vsl')} VSL)</small>`;
-  if(c==='Autres')return `<div class="cat-row2"><div class="cat-name">${head}</div></div>`;
-  return `<div class="cat-row2"><div class="cat-head"><div class="cat-name">${head}</div>${catView==='all'?'':`<button type="button" class="small-btn" data-mv="-1" data-c="${esc(c)}" aria-label="Monter"${k?'':' disabled'}>▲</button><button type="button" class="small-btn" data-mv="1" data-c="${esc(c)}" aria-label="Descendre"${k<movable.length-1?'':' disabled'}>▼</button>`}</div>
-  <div class="cat-actions">${zonesList().map(z=>`<button type="button" class="chip zchip${a&&zonesOfCat(c).includes(z.c)?' active':''}" data-catz="${esc(z.c)}" data-c="${esc(c)}">${esc(z.n)}</button>`).join('')}<button type="button" class="chip zchip" data-newzone="${esc(c)}">+ Zone</button></div>
-  <div class="cat-actions"><button type="button" class="chip${a?' active':''}" data-togcat="amb" data-c="${esc(c)}">Ambulance</button><button type="button" class="chip${v?' active':''}" data-togcat="vsl" data-c="${esc(c)}">VSL / Taxi</button></div>
-  <div class="cat-actions"><button type="button" class="small-btn" data-rencat="${esc(c)}">Renommer</button><button type="button" class="small-btn danger-outline" data-delcat="${esc(c)}">Supprimer</button></div></div>`}).join('');
- $$('[data-mv]').forEach(b=>b.onclick=()=>moveCat(b.dataset.c,+b.dataset.mv,movable));
- $$('[data-newzone]').forEach(x=>x.onclick=()=>{const c=x.dataset.newzone,n=(prompt('Nom de la nouvelle zone :')||'').trim();if(!n)return;
-  if(zonesList().some(z=>norm(z.n)===norm(n))){toast('Cette zone existe déjà.');return}
+ const zs=zonesList(),pend=state.newCats||(state.newCats=[]);
+ if(catView!=='vsl'&&!zs.some(z=>z.c===catView))catView=zs[0].c;
+ const tabs=[...zs.map(z=>[z.c,z.n]),['vsl','VSL / Taxi']],label=Object.fromEntries(tabs),isZone=catView!=='vsl';
+ $('#catView').innerHTML=tabs.map(([k,l])=>`<button type="button" class="chip${catView===k?' active':''}" data-cv2="${esc(k)}">${esc(l)}</button>`).join('');
+ $('#catView').querySelectorAll('[data-cv2]').forEach(x=>x.onclick=()=>{catView=x.dataset.cv2;renderCats()});
+ const list=isZone?orderedCats().filter(c=>state.categories.includes(c)&&zonesOfCat(c).includes(catView)).sort((x,y)=>catRank(catView,x)-catRank(catView,y)):state.vslGroups.filter(c=>c!=='Autres');
+ const opts=c=>{const inz=state.categories.includes(c)?zonesOfCat(c):[],v=state.vslGroups.includes(c),o=['<option value="">⇄ Basculer…</option>'];
+  zs.filter(z=>!inz.includes(z.c)).forEach(z=>{if(isZone&&inz.includes(catView))o.push(`<option value="move:${esc(z.c)}">Vers ${esc(z.n)}</option>`);o.push(`<option value="add:${esc(z.c)}">Aussi dans ${esc(z.n)}</option>`)});
+  if(isZone&&inz.length>1)o.push('<option value="out:">Retirer de cette zone</option>');
+  o.push(v?'<option value="vsloff:">Retirer des VSL / Taxi</option>':'<option value="vslon:">Aussi dans VSL / Taxi</option>');return o.join('')};
+ const row=(c,p)=>`<div class="cat-line"><span>${esc(c)}${p?' <small>(à définir)</small>':''}</span><select data-move="${esc(c)}" aria-label="Basculer ${esc(c)}">${opts(c)}</select><button type="button" class="small-btn" ${p?'data-pren':'data-rencat'}="${esc(c)}" aria-label="Renommer">✏️</button><button type="button" class="small-btn danger-outline" ${p?'data-pdel':'data-delcat'}="${esc(c)}" aria-label="Supprimer">🗑️</button></div>`;
+ $('#catList').innerHTML=pend.map(c=>row(c,true)).join('')+(list.map(c=>row(c)).join('')||'<p class="muted">Aucune catégorie ici.</p>');
+ $$('[data-pren]').forEach(x=>x.onclick=()=>{const c=x.dataset.pren,v=(prompt('Nouveau nom :',c)||'').trim();if(!v||v===c)return;if([...allCatNames(),...pend].some(y=>norm(y)===norm(v))){toast('Cette catégorie existe déjà.');return}pend[pend.indexOf(c)]=v;save();renderCats()});
+ $$('[data-pdel]').forEach(x=>x.onclick=()=>{if(!confirm('Supprimer « '+x.dataset.pdel+' » ?'))return;pend.splice(pend.indexOf(x.dataset.pdel),1);save();renderCats()});
+ $$('[data-move]').forEach(x=>x.onchange=()=>{
+  const c=x.dataset.move,[act,z]=x.value.split(':');if(!act)return;
+  const m=state.catZones||(state.catZones={});let inz=state.categories.includes(c)?zonesOfCat(c):[];
+  const here=ambItems().filter(i=>i.category===c&&zoneCode(i.vehicle)===catView);
+  if(act==='vslon')insertCat(state.vslGroups,c);
+  else if(act==='vsloff'){const it=vslItems().filter(i=>i.category===c);if(!inz.length&&!pend.includes(c))pend.push(c);if(!confirm('Retirer « '+c+' » des VSL / Taxi ?'+(it.length?' '+it.length+' matériel(s) iront dans « Autres ».':''))){renderCats();return}it.forEach(i=>i.category='Autres');state.vslGroups=state.vslGroups.filter(y=>y!==c)}
+  else{
+   if(act==='out'&&here.length){alert(here.length+' matériel(s) sont dans cette zone : utilisez « Vers… » pour les déplacer.');renderCats();return}
+   if(act==='move'){
+    if(here.length&&!confirm('Déplacer « '+c+' » et ses '+here.length+' matériel(s) vers '+label[z]+' ?')){renderCats();return}
+    here.forEach(i=>{i.vehicle=i.vehicle.split(' - ')[0]+' - '+z;if(!state.zones.includes(i.vehicle))state.zones.push(i.vehicle)});
+   }
+   if(act!=='add')inz=inz.filter(y=>y!==catView);
+   if(z&&!inz.includes(z))inz.push(z);
+   insertCat(state.categories,c);m[c]=inz;
+  }
+  state.newCats=(state.newCats||[]).filter(y=>y!==c||(!state.categories.includes(c)&&!state.vslGroups.includes(c)));
+  save();renderCats();toast('Catégorie mise à jour')});
+ $('#addZoneBtn2').onclick=()=>{const n=(prompt('Nom de la nouvelle zone :')||'').trim();if(!n)return;
+  if(zs.some(z=>norm(z.n)===norm(n))){toast('Cette zone existe déjà.');return}
   const base=n.split(/\s+/).map(w=>w[0]).join('').toUpperCase().replace(/[^A-Z0-9]/g,'')||'Z';let code=base,k=2;while(ZONE_ORDER.includes(code))code=base+k++;
-  const cur=state.categories.includes(c)?zonesOfCat(c):[];
-  zonesList().push({c:code,n});insertCat(state.categories,c);(state.catZones||(state.catZones={}))[c]=[...cur,code];
-  syncZones();updateZoneFilter();save();renderCats();toast('Zone ajoutée')});
+  zs.push({c:code,n});catView=code;syncZones();updateZoneFilter();save();renderCats();toast('Zone ajoutée')};
+ $('#delZoneBtn').disabled=!isZone||zs.length<2;
+ $('#delZoneBtn').onclick=()=>{const z=zs.find(y=>y.c===catView),nb=ambItems().filter(i=>zoneCode(i.vehicle)===z.c).length;
+  if(nb){alert('Impossible : '+nb+' matériel(s) sont encore dans « '+z.n+' ». Déplacez-les d’abord.');return}
+  if(!confirm('Supprimer la zone « '+z.n+' » ?'))return;
+  zs.splice(zs.indexOf(z),1);delete ZONE_NAMES[z.c];for(const c in state.catZones||{})state.catZones[c]=state.catZones[c].filter(y=>y!==z.c);
+  catView=zs[0].c;syncZones();updateZoneFilter();save();renderCats();toast('Zone supprimée')};
  $$('[data-catz]').forEach(b=>b.onclick=()=>{const c=b.dataset.c,z=b.dataset.catz,cur=state.categories.includes(c)?zonesOfCat(c):[],on=cur.includes(z);
   if(on){const nb=ambItems().filter(i=>i.category===c&&zoneCode(i.vehicle)===z).length;
    if(nb){alert('Impossible : '+nb+' matériel(s) de « '+c+' » sont dans cette zone. Changez leur catégorie ou leur zone d’abord.');return}}
@@ -832,7 +856,7 @@ $('#vehicleFilter').onchange=()=>{updateZoneFilter();renderInventory()};$('#zone
 $$('.tab').forEach(b=>b.onclick=()=>activateTab(b.dataset.tab));
 $('#clearHistoryBtn').onclick=()=>{if(confirm('Effacer tout l’historique des transferts ? Les transferts déjà effectués ne seront pas annulés.')){state.history=[];save();toast('Historique effacé')}};
 $('#exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify({...state,backupCreatedAt:nowISO(),formatVersion:2},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='sauvegarde-inventaire-ambulance-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(url);toast('Sauvegarde téléchargée')};
-$('#importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.items)||!Array.isArray(d.history))throw new Error('format');if(confirm('Remplacer les données actuelles par cette sauvegarde ?')){state={items:d.items,zones:d.zones||seed.zones,history:d.history,zoneDefs:d.zoneDefs,catZones:d.catZones,catOrder:d.catOrder,zoneOrder:d.zoneOrder,locOrder:d.locOrder,categories:d.categories||null,magPlaces:Array.isArray(d.magPlaces)?d.magPlaces:null,magasin:Array.isArray(d.magasin)?d.magasin:null,vslInfo:Array.isArray(d.vslInfo)?d.vslInfo:null,vslGroups:Array.isArray(d.vslGroups)?d.vslGroups:null,vslSeeded:!!d.vslSeeded,ambInfo:Array.isArray(d.ambInfo)?d.ambInfo:null,shopping:Array.isArray(d.shopping)?d.shopping:null,settings:d.settings&&typeof d.settings==='object'?d.settings:null,vehChecks:d.vehChecks&&typeof d.vehChecks==='object'?d.vehChecks:null,verifyStart:d.verifyStart||null,verifyV2:!!d.verifyV2,verifyV3:!!d.verifyV3,noteV:!!d.noteV,catV2:!!d.catV2};dropZone('A3 - SS/C');fixNames();ensureCats();save();initFilters();toast('Sauvegarde restaurée')}}catch(err){toast('Fichier de sauvegarde invalide.')}e.target.value=''};
+$('#importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.items)||!Array.isArray(d.history))throw new Error('format');if(confirm('Remplacer les données actuelles par cette sauvegarde ?')){state={items:d.items,zones:d.zones||seed.zones,history:d.history,zoneDefs:d.zoneDefs,catZones:d.catZones,catOrder:d.catOrder,zoneOrder:d.zoneOrder,newCats:d.newCats,locOrder:d.locOrder,categories:d.categories||null,magPlaces:Array.isArray(d.magPlaces)?d.magPlaces:null,magasin:Array.isArray(d.magasin)?d.magasin:null,vslInfo:Array.isArray(d.vslInfo)?d.vslInfo:null,vslGroups:Array.isArray(d.vslGroups)?d.vslGroups:null,vslSeeded:!!d.vslSeeded,ambInfo:Array.isArray(d.ambInfo)?d.ambInfo:null,shopping:Array.isArray(d.shopping)?d.shopping:null,settings:d.settings&&typeof d.settings==='object'?d.settings:null,vehChecks:d.vehChecks&&typeof d.vehChecks==='object'?d.vehChecks:null,verifyStart:d.verifyStart||null,verifyV2:!!d.verifyV2,verifyV3:!!d.verifyV3,noteV:!!d.noteV,catV2:!!d.catV2};dropZone('A3 - SS/C');fixNames();ensureCats();save();initFilters();toast('Sauvegarde restaurée')}}catch(err){toast('Fichier de sauvegarde invalide.')}e.target.value=''};
 $('#resetBtn').onclick=()=>{if(confirm('Réinitialiser l’application avec les données du fichier Excel ? Toutes les modifications et l’historique seront perdus.')){state={items:seed.items.map(x=>({...x})),zones:[...seed.zones],history:[]};ensureCats();save();initFilters();toast('Inventaire initial restauré')}};
 $('#itemFamily').innerHTML='<option value="">Aucune</option>'+FAMILY.map(f=>`<option value="${f.kind}">${esc(f.name)}</option>`).join('');$('#itemZone').onchange=()=>{const cur=$('#itemCategory').value;fillCategorySelect(catsForZone($('#itemZone').value||'C').includes(cur)?cur:'','amb')};$('#itemFamily').onchange=$('#itemVariant').oninput=syncVariantUI;$('#itemName').oninput=()=>{nameTouched=true};
 $('#cancelItemBtn').onclick=$('#closeItemBtn').onclick=()=>$('#itemDialog').close();
@@ -906,8 +930,8 @@ const endDrag=()=>{
 document.addEventListener('touchend',endDrag);document.addEventListener('touchcancel',endDrag);
 document.addEventListener('contextmenu',e=>{if(e.target.closest('#inventoryList summary,#inventoryList .vsl-cat'))e.preventDefault()});
 
-/* réglages : toucher le nom d'une catégorie réduit ou déploie ses boutons */
-const foldedCats=new Set();
-const applyFold=()=>$$('#catList .cat-row2').forEach(r=>{const c=r.querySelector('[data-delcat]')?.dataset.delcat;if(c){r.classList.add('foldable');r.classList.toggle('folded',foldedCats.has(c))}});
-$('#catList').addEventListener('click',e=>{const n=e.target.closest('.cat-name'),c=n?.closest('.cat-row2').querySelector('[data-delcat]')?.dataset.delcat;if(!c)return;foldedCats.has(c)?foldedCats.delete(c):foldedCats.add(c);applyFold()});
-new MutationObserver(applyFold).observe($('#catList'),{childList:true});
+
+/* nouvelle catégorie : créée d'abord, son utilisation est choisie ensuite */
+$('#addCatBtn').onclick=()=>{const n=$('#newCatInput').value.trim();if(!n)return;
+ const p=state.newCats||(state.newCats=[]);if([...allCatNames(),...p].some(y=>norm(y)===norm(n))){toast('Cette catégorie existe déjà.');return}
+ p.push(n);$('#newCatInput').value='';save();renderCats();toast('Catégorie créée : choisissez où l’utiliser')};
