@@ -961,7 +961,7 @@ function zoneAllowed(v,z){
 }
 function limitZones(sel){
  const vehSel={itemZone:'#itemVeh',ftZone:'#ftVeh'}[sel.id];
- [...sel.options].forEach(o=>{const [v,z]=vehSel?[($(vehSel)?.value||'').split(' - ')[0],o.value]:o.value.split(' - ');o.disabled=o.hidden=!!z&&!zoneAllowed(v,z)});
+ [...sel.options].forEach(o=>{const [v,z]=vehSel?[($(vehSel)?.value||'').split(' - ')[0],o.value]:o.value.split(' - ');o.disabled=o.hidden=!!z&&z!=='vsl'&&z!=='mag'&&!(vehSel&&!ambItems().some(i=>i.vehicle.startsWith(v+' - ')))&&!zoneAllowed(v,z)});
  if(sel.selectedOptions[0]?.disabled){const o=[...sel.options].find(o=>!o.disabled);if(o){sel.value=o.value;sel.dispatchEvent(new Event('change'))}}
 }
 ['itemZone','ftZone','transferDestZone'].forEach(id=>{const el=$('#'+id);if(!el)return;new MutationObserver(()=>limitZones(el)).observe(el,{childList:true});el.addEventListener('focus',()=>limitZones(el))});
@@ -1046,3 +1046,19 @@ function renderMagZone(zs){
    else{const cur=state.categories.includes(c)?zonesOfCat(c):[];insertCat(state.categories,c);(state.catZones||(state.catZones={}))[c]=[...new Set([...cur,z])]}
    save();renderCats();toast('« '+c+' » ajoutée')}});
 }
+
+/* ajout : choix VSL / Taxi et Magasin dans la liste des zones */
+new MutationObserver(()=>{const el=$('#itemZone');
+ if($('#itemDialog').dataset.fleet==='vsl'||$('#dialogTitle').textContent.startsWith('Modifier')||el.querySelector('[value=mag]')||!el.options.length)return;
+ el.insertAdjacentHTML('beforeend','<option value="vsl">VSL / Taxi</option><option value="mag">Magasin</option>');
+}).observe($('#itemZone'),{childList:true});
+$('#itemZone').addEventListener('change',()=>{const z=$('#itemZone').value;if(z!=='vsl'&&z!=='mag')return;
+ const name=$('#itemName').value;$('#itemDialog').close();
+ if(z==='mag'){openMag();$('#magName').value=name}
+ else{const prev=invMode;invMode='vsl';openEdit(null,{});invMode=prev;$('#itemName').value=name}});
+/* transfert : nouvelle ligne, ou le même matériel déjà présent (quantité ajoutée, date la plus courte) */
+new MutationObserver(()=>{const el=$('#transferDestLine');if(!el.options.length)return;
+ const m=el.selectedOptions[0],name=m&&m.value?norm(state.items.find(i=>i.id===m.value)?.name):null;
+ [...el.options].forEach(o=>{if(o.value&&(!name||norm(state.items.find(i=>i.id===o.value)?.name)!==name))o.remove()});
+ $('#transferMerge').value='merge';updateTransferUI();
+}).observe($('#transferDestLine'),{childList:true});

@@ -359,3 +359,5 @@ summary:has(.chk.ok) > span:first-child::after,.vsl-cat:has(.chk.ok) > span:firs
 #zoneDialog input{width:100%;box-sizing:border-box}
 
 .mag-move{width:40px;flex:0 0 40px;margin:0;appearance:none;-webkit-appearance:none;text-align:center;text-align-last:center;padding:6px 0}
+
+#transferMergeRow{display:none!important}
