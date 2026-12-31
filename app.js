@@ -687,8 +687,8 @@ function renderCats(){
  $('#catView').querySelectorAll('[data-cv2]').forEach(x=>x.onclick=()=>{catView=x.dataset.cv2;renderCats()});
  const mag=catView==='mag';
  $('#magBox').style.display=mag?'':'none';$('#catList').style.display=mag?'none':'';
- $('.cat-add.fleet').style.display=$('.zone-tools').style.display=mag?'none':'';
- if(mag)return;
+
+ if(mag){renderMagZone(zs);return}
  const list=isZone?orderedCats().filter(c=>state.categories.includes(c)&&zonesOfCat(c).includes(catView)).sort((x,y)=>catRank(catView,x)-catRank(catView,y)):state.vslGroups.filter(c=>c!=='Autres');
  const go=state.gearOrder?.[catView];if(go){const r=c=>{const i=go.indexOf(c);return i<0?999:i};list.sort((x,y)=>r(x)-r(y))}
  const opts=c=>{const inz=state.categories.includes(c)?zonesOfCat(c):[],v=state.vslGroups.includes(c),o=['<option value="">⇄</option>'];
@@ -697,7 +697,7 @@ function renderCats(){
   o.push(v?'<option value="vsloff:">Retirer des VSL / Taxi</option>':'<option value="vslon:">Aussi dans VSL / Taxi</option>');return o.join('')};
  const row=(c,p)=>`<div class="cat-line"${p?'':` data-c="${esc(c)}"`}><span>${esc(c)}${p?' <small>(à définir)</small>':''}</span><select data-move="${esc(c)}" aria-label="Basculer ${esc(c)}">${opts(c)}</select><button type="button" class="small-btn" ${p?'data-pren':'data-rencat'}="${esc(c)}" aria-label="Renommer">✏️</button><button type="button" class="small-btn danger-outline" ${p?'data-pdel':'data-delcat'}="${esc(c)}" aria-label="Supprimer">🗑️</button></div>`;
  const fleetNames=isZone?[...ambulanceNames(),...vslNames()]:vslNames();
- const ambs=`<p class="muted">Véhicules ayant la zone ${esc(label[catView])} :</p><div class="chip-row">${fleetNames.map(v=>`<button type="button" class="chip${zoneAllowed(v,catView)?' active':''}" data-za="${esc(v)}">${esc(v)}</button>`).join('')}</div>`;
+ const ambs=`<p class="muted">Véhicules ayant la zone ${esc(label[catView])} :</p><div class="chip-row">${fleetNames.map(v=>`<button type="button" class="chip${zoneAllowed(v,catView)?' active':''}" data-za="${esc(v)}">${esc(v)}</button>`).join('')}</div>${fleetNames.some(v=>zoneAllowed(v,catView))?'':'<p class="muted">Aucun véhicule concerné.</p>'}`;
  $('#catList').innerHTML=ambs+pend.map(c=>row(c,true)).join('')+(list.map(c=>row(c)).join('')||'<p class="muted">Aucune catégorie ici.</p>');
  $$('[data-za]').forEach(x=>x.onclick=()=>{const v=x.dataset.za,name=v+' - '+catView,vsl=catView==='vsl',on=zoneAllowed(v,catView);
   if(on){const nb=vsl?vslItems().filter(i=>i.vehicle===v).length:ambItems().filter(i=>i.vehicle===name).length;if(nb){alert(v+' a encore '+nb+' matériel(s) dans cette zone. Déplacez-les d’abord.');return}}
@@ -946,6 +946,7 @@ document.addEventListener('contextmenu',e=>{if(e.target.closest('#inventoryList 
 
 /* nouvelle catégorie : créée d'abord, son utilisation est choisie ensuite */
 $('#addCatBtn').onclick=()=>{const n=$('#newCatInput').value.trim();if(!n)return;
+ if(catView==='mag'){const l=magPlaces();if(l.some(y=>norm(y)===norm(n))){toast('Cette catégorie existe déjà.');return}state.magPlaces=[...l];insertCat(state.magPlaces,n);$('#newCatInput').value='';save();renderCats();toast('Catégorie ajoutée');return}
  const p=state.newCats||(state.newCats=[]);if([...allCatNames(),...p].some(y=>norm(y)===norm(n))){toast('Cette catégorie existe déjà.');return}
  p.push(n);$('#newCatInput').value='';save();renderCats();toast('Catégorie créée : choisissez où l’utiliser')};
 
@@ -1028,4 +1029,20 @@ function openZoneDialog(){
   zs.push({c:code,n});const on=state.zoneOn||(state.zoneOn={});sel.forEach(v=>on[v+' - '+code]=true);
   d.remove();catView=code;syncZones();updateZoneFilter();save();renderCats();toast('Zone ajoutée')};
  d.showModal();
+}
+
+/* onglet Magasin : véhicules concernés, ⇄ sur chaque catégorie, mêmes boutons que les zones */
+function renderMagZone(zs){
+ $('#magBox .cat-add').style.display='none';
+ $('#addZoneBtn2').onclick=openZoneDialog;$('#delZoneBtn').disabled=true;
+ const names=[...ambulanceNames(),...vslNames()];
+ let box=$('#magVeh');if(!box){$('#magCatList').insertAdjacentHTML('beforebegin','<div id="magVeh"></div>');box=$('#magVeh')}
+ box.innerHTML=`<p class="muted">Véhicules ayant la zone Magasin :</p><div class="chip-row">${names.map(v=>`<button type="button" class="chip${zoneAllowed(v,'mag')?' active':''}" data-zm="${esc(v)}">${esc(v)}</button>`).join('')}</div>${names.some(v=>zoneAllowed(v,'mag'))?'':'<p class="muted">Aucun véhicule concerné.</p>'}`;
+ box.querySelectorAll('[data-zm]').forEach(b=>b.onclick=()=>{const v=b.dataset.zm,on=state.zoneOn||(state.zoneOn={});on[v+' - mag']=!zoneAllowed(v,'mag');save();renderCats()});
+ $('#magCatList').querySelectorAll('[data-renmagcat]').forEach(r=>{const c=r.dataset.renmagcat;
+  r.insertAdjacentHTML('beforebegin',`<select class="mag-move" aria-label="Basculer ${esc(c)}"><option value="">⇄</option>${zs.map(z=>`<option value="${esc(z.c)}">Aussi dans ${esc(z.n)}</option>`).join('')}<option value="vsl">Aussi dans VSL / Taxi</option></select>`);
+  r.previousElementSibling.onchange=e=>{const z=e.target.value;if(!z)return;
+   if(z==='vsl')insertCat(state.vslGroups,c);
+   else{const cur=state.categories.includes(c)?zonesOfCat(c):[];insertCat(state.categories,c);(state.catZones||(state.catZones={}))[c]=[...new Set([...cur,z])]}
+   save();renderCats();toast('« '+c+' » ajoutée')}});
 }
