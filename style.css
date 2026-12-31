@@ -351,3 +351,6 @@ summary:has(.chk.ok) > span:first-child::after,.vsl-cat:has(.chk.ok) > span:firs
 /* pendant le déplacement d’une zone, on ne montre que les titres */
 #inventoryList.jigz > .zone-title ~ :not(.zone-title){display:none}
 #inventoryList.jigz > .zone-title{margin:8px 0;padding-top:12px;padding-bottom:12px}
+#magCatList .cat-row{display:flex;align-items:center;gap:6px}
+#magCatList .cat-row > span{flex:1;min-width:0}
+#magCatList .cat-row button{flex:0 0 auto;margin:0}

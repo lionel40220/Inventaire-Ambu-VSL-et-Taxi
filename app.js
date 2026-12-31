@@ -681,10 +681,14 @@ let catView='all';
 function renderCats(){
  renderMagCats();
  const zs=zonesList(),pend=state.newCats||(state.newCats=[]);
- if(catView!=='vsl'&&!zs.some(z=>z.c===catView))catView=zs[0].c;
- const tabs=[...zs.map(z=>[z.c,z.n]),['vsl','VSL / Taxi']],label=Object.fromEntries(tabs),isZone=catView!=='vsl';
+ if(catView!=='vsl'&&catView!=='mag'&&!zs.some(z=>z.c===catView))catView=zs[0].c;
+ const tabs=[...zs.map(z=>[z.c,z.n]),['vsl','VSL / Taxi'],['mag','Magasin']],label=Object.fromEntries(tabs),isZone=catView!=='vsl'&&catView!=='mag';
  $('#catView').innerHTML=tabs.map(([k,l])=>`<button type="button" class="chip${catView===k?' active':''}" data-cv2="${esc(k)}">${esc(l)}</button>`).join('');
  $('#catView').querySelectorAll('[data-cv2]').forEach(x=>x.onclick=()=>{catView=x.dataset.cv2;renderCats()});
+ const mag=catView==='mag';
+ $('#magBox').style.display=mag?'':'none';$('#catList').style.display=mag?'none':'';
+ $('.cat-add.fleet').style.display=$('.zone-tools').style.display=mag?'none':'';
+ if(mag)return;
  const list=isZone?orderedCats().filter(c=>state.categories.includes(c)&&zonesOfCat(c).includes(catView)).sort((x,y)=>catRank(catView,x)-catRank(catView,y)):state.vslGroups.filter(c=>c!=='Autres');
  const go=state.gearOrder?.[catView];if(go){const r=c=>{const i=go.indexOf(c);return i<0?999:i};list.sort((x,y)=>r(x)-r(y))}
  const opts=c=>{const inz=state.categories.includes(c)?zonesOfCat(c):[],v=state.vslGroups.includes(c),o=['<option value="">⇄</option>'];
@@ -692,10 +696,11 @@ function renderCats(){
   if(isZone&&inz.length>1)o.push('<option value="out:">Retirer de cette zone</option>');
   o.push(v?'<option value="vsloff:">Retirer des VSL / Taxi</option>':'<option value="vslon:">Aussi dans VSL / Taxi</option>');return o.join('')};
  const row=(c,p)=>`<div class="cat-line"${p?'':` data-c="${esc(c)}"`}><span>${esc(c)}${p?' <small>(à définir)</small>':''}</span><select data-move="${esc(c)}" aria-label="Basculer ${esc(c)}">${opts(c)}</select><button type="button" class="small-btn" ${p?'data-pren':'data-rencat'}="${esc(c)}" aria-label="Renommer">✏️</button><button type="button" class="small-btn danger-outline" ${p?'data-pdel':'data-delcat'}="${esc(c)}" aria-label="Supprimer">🗑️</button></div>`;
- const ambs=isZone?`<p class="muted">Ambulances ayant la zone ${esc(label[catView])} :</p><div class="chip-row">${ambulanceNames().map(v=>`<button type="button" class="chip${zoneAllowed(v,catView)?' active':''}" data-za="${esc(v)}">${esc(v)}</button>`).join('')}</div>`:'';
+ const fleetNames=isZone?ambulanceNames():vslNames();
+ const ambs=`<p class="muted">${isZone?'Ambulances':'VSL / Taxi'} ayant la zone ${esc(label[catView])} :</p><div class="chip-row">${fleetNames.map(v=>`<button type="button" class="chip${zoneAllowed(v,catView)?' active':''}" data-za="${esc(v)}">${esc(v)}</button>`).join('')}</div>`;
  $('#catList').innerHTML=ambs+pend.map(c=>row(c,true)).join('')+(list.map(c=>row(c)).join('')||'<p class="muted">Aucune catégorie ici.</p>');
- $$('[data-za]').forEach(x=>x.onclick=()=>{const v=x.dataset.za,name=v+' - '+catView,on=zoneAllowed(v,catView);
-  if(on){const nb=ambItems().filter(i=>i.vehicle===name).length;if(nb){alert(v+' a encore '+nb+' matériel(s) dans cette zone. Déplacez-les d’abord.');return}}
+ $$('[data-za]').forEach(x=>x.onclick=()=>{const v=x.dataset.za,name=v+' - '+catView,vsl=catView==='vsl',on=zoneAllowed(v,catView);
+  if(on){const nb=vsl?vslItems().filter(i=>i.vehicle===v).length:ambItems().filter(i=>i.vehicle===name).length;if(nb){alert(v+' a encore '+nb+' matériel(s) dans cette zone. Déplacez-les d’abord.');return}}
   (state.zoneOn||(state.zoneOn={}))[name]=!on;save();renderCats()});
  $$('[data-pren]').forEach(x=>x.onclick=()=>{const c=x.dataset.pren,v=(prompt('Nouveau nom :',c)||'').trim();if(!v||v===c)return;if([...allCatNames(),...pend].some(y=>norm(y)===norm(v))){toast('Cette catégorie existe déjà.');return}pend[pend.indexOf(c)]=v;save();renderCats()});
  $$('[data-pdel]').forEach(x=>x.onclick=()=>{if(!confirm('Supprimer « '+x.dataset.pdel+' » ?'))return;pend.splice(pend.indexOf(x.dataset.pdel),1);save();renderCats()});
@@ -757,7 +762,10 @@ function syncVariantUI(){
 }
 function renderMagCats(){
  const n=c=>state.magasin.filter(m=>m.place===c).length;
- $('#magCatList').innerHTML=magPlaces().map(c=>`<div class="cat-row"><span>${esc(c)} <small>(${n(c)})</small></span>${c==='Autres'?'':`<button type="button" class="small-btn" data-delmagcat="${esc(c)}">Supprimer</button>`}</div>`).join('');
+ $('#magCatList').innerHTML=magPlaces().map(c=>`<div class="cat-row"><span>${esc(c)} <small>(${n(c)})</small></span>${c==='Autres'?'':`<button type="button" class="small-btn" data-renmagcat="${esc(c)}" aria-label="Renommer">✏️</button><button type="button" class="small-btn danger-outline" data-delmagcat="${esc(c)}" aria-label="Supprimer">🗑️</button>`}</div>`).join('');
+ $$('[data-renmagcat]').forEach(b=>b.onclick=()=>{const c=b.dataset.renmagcat,v=(prompt('Nouveau nom :',c)||'').trim();if(!v||v===c)return;
+  const list=magPlaces();if(list.some(y=>norm(y)===norm(v))){toast('Cette catégorie existe déjà.');return}
+  state.magPlaces=list.map(y=>y===c?v:y);state.magasin.forEach(m=>{if(m.place===c)m.place=v});save();renderCats();toast('Catégorie renommée')});
  $$('[data-delmagcat]').forEach(b=>b.onclick=()=>{const c=b.dataset.delmagcat,k=n(c);
   if(!confirm(k?`Supprimer « ${c} » ? Les ${k} ligne(s) du magasin seront déplacées dans « Autres ».`:`Supprimer la catégorie « ${c} » ?`))return;
   if(k&&!state.magPlaces.includes('Autres'))state.magPlaces.push('Autres');
@@ -947,6 +955,7 @@ $('#addCatBtn').onclick=()=>{const n=$('#newCatInput').value.trim();if(!n)return
 /* zones affectées à chaque ambulance : les formulaires ne proposent que les bonnes */
 function zoneAllowed(v,z){
  if(z===NOZ)return true;
+ if(z==='vsl')return state.zoneOn?.[v+' - vsl']!==false||vslItems().some(i=>i.vehicle===v);
  const name=v+' - '+z,set=state.zoneOn?.[name];
  if(ambItems().some(i=>i.vehicle===name))return true;
  if(set!==undefined)return set;
@@ -1000,3 +1009,7 @@ const zEnd=()=>{clearTimeout(zp?.t);zp=null;if(!zd)return;
  zd.classList.remove('dragging');zd=null;$('#inventoryList').classList.remove('jigz');noClick();save();toast('Ordre des zones modifié')};
 document.addEventListener('touchend',zEnd);document.addEventListener('touchcancel',zEnd);
 document.addEventListener('contextmenu',e=>{if(e.target.closest('#inventoryList .zone-title'))e.preventDefault()});
+
+/* un VSL / Taxi retiré de sa zone n'est plus proposé à l'ajout ou au transfert */
+['itemVeh','transferDestVehicle'].forEach(id=>{const el=$('#'+id);new MutationObserver(()=>{const vs=vslNames();[...el.options].forEach(o=>{o.disabled=o.hidden=vs.includes(o.value)&&!zoneAllowed(o.value,'vsl')});
+ if(el.selectedOptions[0]?.disabled){const o=[...el.options].find(o=>!o.disabled);if(o){el.value=o.value;el.dispatchEvent(new Event('change'))}}}).observe(el,{childList:true})});

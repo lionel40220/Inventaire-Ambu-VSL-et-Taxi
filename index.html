@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101923"><meta name="description" content="Gestion locale du matériel des ambulances, contrôles, transferts et sauvegardes.">
-  <link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="style.css?v=52">
+  <link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="style.css?v=53">
   <title>Inventaire Ambulance</title>
 </head>
 <body>
@@ -65,7 +65,7 @@
   </dialog>
   <dialog id="settingsDialog">
     <div class="dialog-form">
-      <div class="dialog-head"><div><div class="eyebrow">RÉGLAGES · VERSION 33</div><h2>Catégories et sauvegarde</h2></div><button type="button" class="icon-btn" id="closeSettingsBtn" aria-label="Fermer">×</button></div>
+      <div class="dialog-head"><div><div class="eyebrow">RÉGLAGES · VERSION 34</div><h2>Catégories et sauvegarde</h2></div><button type="button" class="icon-btn" id="closeSettingsBtn" aria-label="Fermer">×</button></div>
       <details class="form-card fold" id="verifyCard" open>
         <summary><h3>Vérification des véhicules</h3></summary>
         <label>Délai entre deux vérifications (jours)<input id="verifyDays" type="number" min="1" max="365" step="1"></label>
@@ -77,17 +77,16 @@
         <div class="chip-row"><button type="button" class="chip" data-sort="fam">Par famille</button><button type="button" class="chip" data-sort="loc">Par emplacement</button></div>
       </details>
       <details class="form-card fold">
-        <summary><h3>Catégories (ambulances et VSL / Taxi)</h3></summary>
-        <div class="cat-add"><input id="newCatInput" placeholder="Nouvelle catégorie"><button type="button" class="primary" id="addCatBtn">Ajouter</button></div>
+        <summary><h3>Catégories et zones</h3></summary>
+        <div class="cat-add fleet"><input id="newCatInput" placeholder="Nouvelle catégorie"><button type="button" class="primary" id="addCatBtn">Ajouter</button></div>
         <div class="zone-tools"><button type="button" class="small-btn" id="addZoneBtn2">＋ Zone</button><button type="button" class="small-btn danger-outline" id="delZoneBtn">－ Supprimer la zone</button></div>
         <div id="catView" class="chip-row"></div>
         <div id="catList"></div>
+        <div id="magBox" style="display:none"><div id="magCatList"></div>
+        <div class="cat-add"><input id="newMagCatInput" placeholder="Nouvelle catégorie du magasin"><button type="button" class="primary" id="addMagCatBtn">Ajouter</button></div></div>
+        
       </details>
-      <details class="form-card fold">
-        <summary><h3>Catégories du magasin</h3></summary><p class="muted">Ce sont les groupes de la rubrique Magasin (armoires, étagères…). Supprimer une catégorie déplace son matériel dans « Autres ».</p>
-        <div id="magCatList"></div>
-        <div class="cat-add"><input id="newMagCatInput" placeholder="Nouvelle catégorie du magasin"><button type="button" class="primary" id="addMagCatBtn">Ajouter</button></div>
-      </details>
+      
       
 <div class="form-card">
         <h3>Exporter une sauvegarde</h3><p class="muted">Enregistre l'inventaire, les signalements et l'historique des transferts dans un fichier JSON sur ton appareil.</p>
@@ -175,5 +174,5 @@
     </form>
   </dialog>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=52"></script>
+  <script src="app.js?v=53"></script>
 </body></html>
