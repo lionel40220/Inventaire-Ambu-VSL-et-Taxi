@@ -342,3 +342,12 @@ summary:has(.chk.ok) > span:first-child::after,.vsl-cat:has(.chk.ok) > span:firs
 .cat-line > span{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #catList.jiggle .cat-line{animation:jiggle .22s ease-in-out infinite}
 #catList.jiggle .cat-line.dragging{animation:none;outline:2px solid var(--accent);border-radius:8px;background:rgba(46,190,120,.2)}
+
+/* appui long sur une zone */
+#inventoryList > .zone-title{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:pan-y}
+#inventoryList.jigz > .zone-title{animation:jiggle .22s ease-in-out infinite}
+#inventoryList.jigz > .zone-title.dragging{animation:none;outline:2px solid var(--green,#1f9d55);border-radius:8px;background:rgba(46,190,120,.2)}
+
+/* pendant le déplacement d’une zone, on ne montre que les titres */
+#inventoryList.jigz > .zone-title ~ :not(.zone-title){display:none}
+#inventoryList.jigz > .zone-title{margin:8px 0;padding-top:12px;padding-bottom:12px}
