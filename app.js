@@ -696,8 +696,8 @@ function renderCats(){
   if(isZone&&inz.length>1)o.push('<option value="out:">Retirer de cette zone</option>');
   o.push(v?'<option value="vsloff:">Retirer des VSL / Taxi</option>':'<option value="vslon:">Aussi dans VSL / Taxi</option>');return o.join('')};
  const row=(c,p)=>`<div class="cat-line"${p?'':` data-c="${esc(c)}"`}><span>${esc(c)}${p?' <small>(à définir)</small>':''}</span><select data-move="${esc(c)}" aria-label="Basculer ${esc(c)}">${opts(c)}</select><button type="button" class="small-btn" ${p?'data-pren':'data-rencat'}="${esc(c)}" aria-label="Renommer">✏️</button><button type="button" class="small-btn danger-outline" ${p?'data-pdel':'data-delcat'}="${esc(c)}" aria-label="Supprimer">🗑️</button></div>`;
- const fleetNames=isZone?ambulanceNames():vslNames();
- const ambs=`<p class="muted">${isZone?'Ambulances':'VSL / Taxi'} ayant la zone ${esc(label[catView])} :</p><div class="chip-row">${fleetNames.map(v=>`<button type="button" class="chip${zoneAllowed(v,catView)?' active':''}" data-za="${esc(v)}">${esc(v)}</button>`).join('')}</div>`;
+ const fleetNames=isZone?[...ambulanceNames(),...vslNames()]:vslNames();
+ const ambs=`<p class="muted">Véhicules ayant la zone ${esc(label[catView])} :</p><div class="chip-row">${fleetNames.map(v=>`<button type="button" class="chip${zoneAllowed(v,catView)?' active':''}" data-za="${esc(v)}">${esc(v)}</button>`).join('')}</div>`;
  $('#catList').innerHTML=ambs+pend.map(c=>row(c,true)).join('')+(list.map(c=>row(c)).join('')||'<p class="muted">Aucune catégorie ici.</p>');
  $$('[data-za]').forEach(x=>x.onclick=()=>{const v=x.dataset.za,name=v+' - '+catView,vsl=catView==='vsl',on=zoneAllowed(v,catView);
   if(on){const nb=vsl?vslItems().filter(i=>i.vehicle===v).length:ambItems().filter(i=>i.vehicle===name).length;if(nb){alert(v+' a encore '+nb+' matériel(s) dans cette zone. Déplacez-les d’abord.');return}}
@@ -1014,7 +1014,7 @@ document.addEventListener('contextmenu',e=>{if(e.target.closest('#inventoryList 
 /* nouvelle zone : son nom, puis les ambulances concernées */
 function openZoneDialog(){
  $('#zoneDialog')?.remove();
- document.body.insertAdjacentHTML('beforeend',`<dialog id="zoneDialog"><h3>Nouvelle zone</h3><input id="zdName" placeholder="Nom de la zone"><p class="muted">Ambulances concernées :</p><div class="chip-row">${ambulanceNames().map(v=>`<button type="button" class="chip" data-zd="${esc(v)}">${esc(v)}</button>`).join('')}</div><button type="button" class="small-btn" id="zdAll">Toutes</button><div class="zone-tools"><button type="button" class="small-btn" id="zdCancel">Annuler</button><button type="button" class="primary" id="zdOk">Créer</button></div></dialog>`);
+ document.body.insertAdjacentHTML('beforeend',`<dialog id="zoneDialog"><h3>Nouvelle zone</h3><input id="zdName" placeholder="Nom de la zone"><p class="muted">Véhicules concernés (facultatif) :</p><div class="chip-row">${[...ambulanceNames(),...vslNames()].map(v=>`<button type="button" class="chip" data-zd="${esc(v)}">${esc(v)}</button>`).join('')}</div><button type="button" class="small-btn" id="zdAll">Tous</button><div class="zone-tools"><button type="button" class="small-btn" id="zdCancel">Annuler</button><button type="button" class="primary" id="zdOk">Créer</button></div></dialog>`);
  const d=$('#zoneDialog'),chips=[...d.querySelectorAll('[data-zd]')];
  chips.forEach(c=>c.onclick=()=>c.classList.toggle('active'));
  $('#zdAll').onclick=()=>{const on=!chips.every(c=>c.classList.contains('active'));chips.forEach(c=>c.classList.toggle('active',on))};
@@ -1024,7 +1024,6 @@ function openZoneDialog(){
   const n=$('#zdName').value.trim(),zs=zonesList(),sel=chips.filter(c=>c.classList.contains('active')).map(c=>c.dataset.zd);
   if(!n){toast('Donnez un nom à la zone.');return}
   if([...zs.map(z=>z.n),NOZ,'Magasin','VSL / Taxi'].some(y=>norm(y)===norm(n))){toast('Cette zone existe déjà.');return}
-  if(!sel.length){toast('Choisissez au moins une ambulance.');return}
   const base=n.split(/\s+/).map(w=>w[0]).join('').toUpperCase().replace(/[^A-Z0-9]/g,'')||'Z';let code=base,k=2;while(ZONE_ORDER.includes(code))code=base+k++;
   zs.push({c:code,n});const on=state.zoneOn||(state.zoneOn={});sel.forEach(v=>on[v+' - '+code]=true);
   d.remove();catView=code;syncZones();updateZoneFilter();save();renderCats();toast('Zone ajoutée')};
