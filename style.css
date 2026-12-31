@@ -361,3 +361,7 @@ summary:has(.chk.ok) > span:first-child::after,.vsl-cat:has(.chk.ok) > span:firs
 .mag-move{width:40px;flex:0 0 40px;margin:0;appearance:none;-webkit-appearance:none;text-align:center;text-align-last:center;padding:6px 0}
 
 #transferMergeRow{display:none!important}
+
+.ars-ok{color:var(--green,#1f9d55);font-weight:800}
+.ars-no{color:var(--red);font-weight:800}
+#transferInfo b{font-weight:900}

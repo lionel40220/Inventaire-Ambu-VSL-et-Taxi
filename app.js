@@ -808,11 +808,13 @@ function updateTransferUI(){
  $('#transferMergeRow').style.display=dest?'':'none';$('#transferLocRow').style.display=(dest&&merge)?'none':'';
  $('#transferCatRow').style.display=(!dest&&tSrc.kind==='mag')?'':'none';
  $('#transferNewDateRow').style.display=$('#transferDateChanged').checked?'':'none';
- const dv=x=>x?dateFR(x):'sans date';let t='';
- if(dest){t=`Déjà présent dans cette zone : ${dest.actual} (péremption : ${dv(dest.expiry)}). `;
-  t+=merge?`Après transfert : ${dest.actual+qty}, péremption retenue : ${dv(earliest(dest.expiry,mv))} (la plus proche).`:`Une ligne séparée de ${qty} sera créée (péremption : ${dv(mv)}).`}
- else t=`Pas encore présent dans cette zone : une nouvelle ligne de ${qty} sera créée (péremption : ${dv(mv)}).`;
- $('#transferInfo').textContent=t;
+ const kept=dest&&merge?earliest(dest.expiry,mv):mv;
+ const date=x=>!x?'Péremption : sans date':`Péremption ${x===kept?'<b>'+dateFR(x)+'</b>':dateFR(x)}`;
+ const ars=(n,req)=>req===undefined||req===null?'':`, ARS <span class="${n>=Number(req)?'ars-ok':'ars-no'}">${n>=Number(req)?'✓':'✕'}</span>`;
+ const giver=tSrc.kind==='mag'?'Magasin':s.from.split(' - ')[0],left=s.avail-qty,have=dest?Number(dest.actual)||0:0,total=(merge&&dest?have:0)+qty;
+ const q=n=>`${n} quantité${n>1?'s':''}`;
+ $('#transferInfo').innerHTML=`<div><strong>Véhicule donneur : ${esc(giver)}</strong><br>${q(s.avail)} détectée${s.avail>1?'s':''} (reste <b>${left}</b>)${ars(left,tSrc.kind==='item'?tSrc.obj.required||0:null)}<br>${date(mv)}</div>
+ <div style="margin-top:8px"><strong>Véhicule receveur : ${esc($('#transferDestVehicle').value)}</strong><br>${q(have)} déjà présente${have>1?'s':''} (total <b>${total}</b>)${ars(total,dest?dest.required||0:null)}<br>${date(dest?dest.expiry:null)}</div>`;
 }
 function startTransfer(kind,obj){
  tSrc={kind,obj};const s=tInfo();
