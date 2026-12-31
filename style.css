@@ -336,3 +336,9 @@ summary:has(.chk.ok) > span:first-child::after,.vsl-cat:has(.chk.ok) > span:firs
 .cat-line > span{flex:1;min-width:0}
 .cat-line select{width:118px;margin:0;padding:6px 4px;font-size:.75rem}
 .cat-line button{margin:0;padding:6px 8px}
+
+/* bouton ⇄ seul, et appui long dans l'engrenage */
+.cat-line select{width:40px;appearance:none;-webkit-appearance:none;text-align:center;text-align-last:center;font-size:1rem;padding:6px 0}
+.cat-line > span{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#catList.jiggle .cat-line{animation:jiggle .22s ease-in-out infinite}
+#catList.jiggle .cat-line.dragging{animation:none;outline:2px solid var(--accent);border-radius:8px;background:rgba(46,190,120,.2)}
