@@ -214,9 +214,8 @@ const zoneCode=v=>v.includes(' - ')?v.split(' - ').slice(1).join(' - ').trim():'
 function catRank(zc,c){const zo=state.zoneOrder?.[zc];if(zo){const i=zo.indexOf(c);return c==='Autres'?999:i<0?900:i}if(state.catOrder){const i=state.catOrder.indexOf(c);return c==='Autres'?999:i<0?900:i}const k=(CAT_ORDER[zc==='SS/C'?'SS':zc]||[]).indexOf(c);if(k>=0)return k;if(/^Tiroir \d/.test(c))return 50+parseInt(c.slice(7));return c==='Autres'?99:90}
 let groupBy='fam';
 function buildGroupBar(){
- let bar=$('#groupBar');if(!bar){$('#inventoryList').insertAdjacentHTML('beforebegin','<div id="groupBar"></div>');bar=$('#groupBar')}
- bar.innerHTML=($('#vehicleFilter').value||'Tous')==='Tous'?'':[['fam','Par famille'],['loc','Par emplacement']].map(([k,l])=>`<button type="button" class="chip${groupBy===k?' active':''}" data-gb="${k}">${l}</button>`).join('');
- bar.querySelectorAll('[data-gb]').forEach(b=>b.onclick=()=>{groupBy=b.dataset.gb;renderInventory()});
+ groupBy=state.groupBy||'fam';$('#groupBar')?.remove();
+ $$('[data-sort]').forEach(x=>{x.classList.toggle('active',x.dataset.sort===groupBy);x.onclick=()=>{state.groupBy=x.dataset.sort;save();buildGroupBar()}});
 }
 /* validation par emplacement : une famille n'est validée que lorsque tous ses emplacements le sont */
 function locList(kind,v){
@@ -568,13 +567,16 @@ function renderHistory(){
  $$('[data-delete-history]').forEach(b=>b.onclick=()=>{if(confirm('Supprimer cette ligne de l’historique ? Le mouvement déjà effectué ne sera pas annulé.')){state.history=state.history.filter(x=>x.id!==b.dataset.deleteHistory);save();toast('Entrée d’historique supprimée')}});
 }
 /* zones des ambulances, gérées dans les réglages */
+const NOZ='Sans zone';
 const zonesList=()=>state.zoneDefs||(state.zoneDefs=[{c:'C',n:'Cellule'},{c:'SS',n:'Sacs de secours'},{c:'T',n:'Tiroirs'}]);
 function syncZones(){
  const all=[...zonesList()];
  state.items.forEach(i=>{const c=!isVsl(i)&&zoneCode(i.vehicle);if(c&&!all.some(z=>z.c===c))all.push({c,n:ZONE_NAMES[c]||c})});
+ if(!all.some(z=>z.c===NOZ))all.push({c:NOZ,n:NOZ});else all.push(all.splice(all.findIndex(z=>z.c===NOZ),1)[0]);
  ZONE_ORDER.splice(0,ZONE_ORDER.length,...all.map(z=>z.c));
- ZONE_LABELS.splice(0,ZONE_LABELS.length,...all.map(z=>[z.c,z.c+' · '+z.n]));
+ ZONE_LABELS.splice(0,ZONE_LABELS.length,...all.map(z=>[z.c,z.c===NOZ?NOZ:z.c+' · '+z.n]));
  zonesList().forEach(z=>ZONE_NAMES[z.c]=z.n+' ('+z.c+')');
+ ZONE_NAMES[NOZ]=NOZ;
 }
 function render(){syncZones();
  for(const k in state.vehChecks||{}){const [kind,...x]=k.split(':'),v=x.join(':'),r=vehRec(kind,v);if(r.done){state.vehChecks[k]={};r.done=false}}
@@ -652,12 +654,13 @@ function moveCat(c,dir,visible){
  save();renderCats();
 }
 function catsForZone(zc){
+ if(zc===NOZ)return [...state.categories];
  const d=catsBase(zc),m=state.catZones||{};
  if(!CAT_ORDER[zc]&&zc!=='SS/C')return state.categories.filter(c=>c==='Autres'||m[c]?.includes(zc));
  const list=[...d.filter(c=>!m[c]||m[c].includes(zc)),...state.categories.filter(c=>!d.includes(c)&&m[c]?.includes(zc))];
  return state.catOrder||state.zoneOrder?.[zc]?list.sort((a,b)=>catRank(zc,a)-catRank(zc,b)):list;
 }
-const zonesOfCat=c=>ZONE_ORDER.filter(z=>catsForZone(z).includes(c)||ambItems().some(i=>i.category===c&&zoneCode(i.vehicle)===z));
+const zonesOfCat=c=>ZONE_ORDER.filter(z=>z!==NOZ&&(catsForZone(z).includes(c)||ambItems().some(i=>i.category===c&&zoneCode(i.vehicle)===z)));
 function catsBase(zc){
  if(!CAT_ORDER[zc]&&zc!=='SS/C')return [...state.categories];
  const base=CAT_ORDER[zc]||[],all=new Set([...CAT_ORDER.C,...CAT_ORDER.SS,...CAT_ORDER.T]);
@@ -766,8 +769,8 @@ function syncVehicle(){$('#itemVehicle').value=$('#itemDialog').dataset.fleet===
 function openEdit(id=null,pre=null){
  const i=id?state.items.find(x=>x.id===id):null,fleet=i?(isVsl(i)?'vsl':'amb'):invMode;
  $('#itemDialog').dataset.fleet=fleet;
- {const names=fleet==='vsl'?vslNames():ambulanceNames(),[vv,zz]=i?i.vehicle.split(' - '):[pre?.vehicle||($('#vehicleFilter').value!=='Tous'?$('#vehicleFilter').value:names[0]),pre?.zone||($('#zoneFilter').value!=='Toutes'?$('#zoneFilter').value:'C')];
-  fillSelect($('#itemVeh'),names);$('#itemVeh').value=names.includes(vv)?vv:names[0];fillOpts($('#itemZone'),ZONE_LABELS);$('#itemZone').value=ZONE_ORDER.includes(zz)?zz:ZONE_ORDER[0];$('#itemZoneRow').style.display=fleet==='vsl'?'none':'';}$('#dialogTitle').textContent=i?'Modifier le matériel':'Ajouter du matériel';$('#editId').value=i?.id||'';
+ {const names=fleet==='vsl'?vslNames():ambulanceNames(),[vv,zz]=i?i.vehicle.split(' - '):[pre?.vehicle||($('#vehicleFilter').value!=='Tous'?$('#vehicleFilter').value:names[0]),pre?.zone||($('#zoneFilter').value!=='Toutes'?$('#zoneFilter').value:NOZ)];
+  fillSelect($('#itemVeh'),names);$('#itemVeh').value=names.includes(vv)?vv:names[0];fillOpts($('#itemZone'),ZONE_LABELS);$('#itemZone').value=ZONE_ORDER.includes(zz)?zz:NOZ;$('#itemZoneRow').style.display=fleet==='vsl'?'none':'';}$('#dialogTitle').textContent=i?'Modifier le matériel':'Ajouter du matériel';$('#editId').value=i?.id||'';
  $('#itemName').value=i?.name||'';fillCategorySelect(i?.category||pre?.category||'',fleet);{const x=i?familyInfo(i):null;$('#itemFamily').value=x?x.family.kind:'';$('#itemVariant').value=x?.variant||'';nameTouched=!!i;syncVariantUI()}$('#itemRequired').value=i?.required??0;$('#itemActual').value=i?.actual??0;$('#itemExpiry').value=i?.expiry||'';$('#itemLocation').value=i?.location||pre?.location||'';$('#itemNonOp').checked=!!i?.nonOperational;$('#itemDefect').value=i?.defect||'';$('#itemReported').value=i?.reportedAt||'';
  $('#deleteItemBtn').style.display=i?'inline-block':'none';
  const ctx=!i&&pre?pre:{};
@@ -861,7 +864,7 @@ $('#vehicleFilter').onchange=()=>{updateZoneFilter();renderInventory()};$('#zone
 $$('.tab').forEach(b=>b.onclick=()=>activateTab(b.dataset.tab));
 $('#clearHistoryBtn').onclick=()=>{if(confirm('Effacer tout l’historique des transferts ? Les transferts déjà effectués ne seront pas annulés.')){state.history=[];save();toast('Historique effacé')}};
 $('#exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify({...state,backupCreatedAt:nowISO(),formatVersion:2},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='sauvegarde-inventaire-ambulance-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(url);toast('Sauvegarde téléchargée')};
-$('#importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.items)||!Array.isArray(d.history))throw new Error('format');if(confirm('Remplacer les données actuelles par cette sauvegarde ?')){state={items:d.items,zones:d.zones||seed.zones,history:d.history,zoneDefs:d.zoneDefs,catZones:d.catZones,catOrder:d.catOrder,zoneOrder:d.zoneOrder,zoneOff:d.zoneOff,zoneOn:d.zoneOn,vehZones:d.vehZones,gearOrder:d.gearOrder,newCats:d.newCats,locOrder:d.locOrder,categories:d.categories||null,magPlaces:Array.isArray(d.magPlaces)?d.magPlaces:null,magasin:Array.isArray(d.magasin)?d.magasin:null,vslInfo:Array.isArray(d.vslInfo)?d.vslInfo:null,vslGroups:Array.isArray(d.vslGroups)?d.vslGroups:null,vslSeeded:!!d.vslSeeded,ambInfo:Array.isArray(d.ambInfo)?d.ambInfo:null,shopping:Array.isArray(d.shopping)?d.shopping:null,settings:d.settings&&typeof d.settings==='object'?d.settings:null,vehChecks:d.vehChecks&&typeof d.vehChecks==='object'?d.vehChecks:null,verifyStart:d.verifyStart||null,verifyV2:!!d.verifyV2,verifyV3:!!d.verifyV3,noteV:!!d.noteV,catV2:!!d.catV2};dropZone('A3 - SS/C');fixNames();ensureCats();save();initFilters();toast('Sauvegarde restaurée')}}catch(err){toast('Fichier de sauvegarde invalide.')}e.target.value=''};
+$('#importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.items)||!Array.isArray(d.history))throw new Error('format');if(confirm('Remplacer les données actuelles par cette sauvegarde ?')){state={items:d.items,zones:d.zones||seed.zones,history:d.history,zoneDefs:d.zoneDefs,catZones:d.catZones,catOrder:d.catOrder,zoneOrder:d.zoneOrder,groupBy:d.groupBy,zoneOff:d.zoneOff,zoneOn:d.zoneOn,vehZones:d.vehZones,gearOrder:d.gearOrder,newCats:d.newCats,locOrder:d.locOrder,categories:d.categories||null,magPlaces:Array.isArray(d.magPlaces)?d.magPlaces:null,magasin:Array.isArray(d.magasin)?d.magasin:null,vslInfo:Array.isArray(d.vslInfo)?d.vslInfo:null,vslGroups:Array.isArray(d.vslGroups)?d.vslGroups:null,vslSeeded:!!d.vslSeeded,ambInfo:Array.isArray(d.ambInfo)?d.ambInfo:null,shopping:Array.isArray(d.shopping)?d.shopping:null,settings:d.settings&&typeof d.settings==='object'?d.settings:null,vehChecks:d.vehChecks&&typeof d.vehChecks==='object'?d.vehChecks:null,verifyStart:d.verifyStart||null,verifyV2:!!d.verifyV2,verifyV3:!!d.verifyV3,noteV:!!d.noteV,catV2:!!d.catV2};dropZone('A3 - SS/C');fixNames();ensureCats();save();initFilters();toast('Sauvegarde restaurée')}}catch(err){toast('Fichier de sauvegarde invalide.')}e.target.value=''};
 $('#resetBtn').onclick=()=>{if(confirm('Réinitialiser l’application avec les données du fichier Excel ? Toutes les modifications et l’historique seront perdus.')){state={items:seed.items.map(x=>({...x})),zones:[...seed.zones],history:[]};ensureCats();save();initFilters();toast('Inventaire initial restauré')}};
 $('#itemFamily').innerHTML='<option value="">Aucune</option>'+FAMILY.map(f=>`<option value="${f.kind}">${esc(f.name)}</option>`).join('');$('#itemZone').onchange=()=>{const cur=$('#itemCategory').value;fillCategorySelect(catsForZone($('#itemZone').value||'C').includes(cur)?cur:'','amb')};$('#itemFamily').onchange=$('#itemVariant').oninput=syncVariantUI;$('#itemName').oninput=()=>{nameTouched=true};
 $('#cancelItemBtn').onclick=$('#closeItemBtn').onclick=()=>$('#itemDialog').close();
@@ -943,6 +946,7 @@ $('#addCatBtn').onclick=()=>{const n=$('#newCatInput').value.trim();if(!n)return
 
 /* zones affectées à chaque ambulance : les formulaires ne proposent que les bonnes */
 function zoneAllowed(v,z){
+ if(z===NOZ)return true;
  const name=v+' - '+z,set=state.zoneOn?.[name];
  if(ambItems().some(i=>i.vehicle===name))return true;
  if(set!==undefined)return set;
